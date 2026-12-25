@@ -1,0 +1,84 @@
+/* Travel Guide design tokens — Quantized Line Field inspired, product UI */
+:root {
+	--tg-paper: #fafaf8;
+	--tg-graphite: #eeeeeb;
+	--tg-carbon: #111212;
+	--tg-ink: #202220;
+	--tg-cobalt: #2152e7;
+	--tg-cobalt-soft: rgba(33, 82, 231, 0.08);
+	--tg-pale-blue: #c2dcff;
+	--tg-border: rgba(32, 34, 32, 0.12);
+	--tg-muted: #6b6f6b;
+	--tg-muted-2: #8a8e8a;
+
+	--tg-radius: 14px;
+	--tg-radius-sm: 10px;
+	--tg-font-sans: system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Helvetica Neue', Arial, sans-serif;
+	--tg-font-serif: Georgia, 'Times New Roman', 'Songti SC', 'Noto Serif SC', serif;
+
+	--tg-sidebar-width: 240px;
+	--tg-sidebar-collapsed-width: 64px;
+	--tg-navbar-height: 52px;
+
+	/* Element Plus primary → Cobalt */
+	--el-color-primary: #2152e7;
+	--el-color-primary-light-3: #5a7eef;
+	--el-color-primary-light-5: #8aa3f3;
+	--el-color-primary-light-7: #bbc8f7;
+	--el-color-primary-light-8: #d1daf9;
+	--el-color-primary-light-9: #e8edfc;
+	--el-color-primary-dark-2: #1a42b9;
+}
+
+/* Plate card depth without blur/wide shadow */
+.tg-plate-card {
+	position: relative;
+	background: var(--tg-paper);
+	border: 1px solid var(--tg-border);
+	border-radius: var(--tg-radius);
+	z-index: 1;
+	transition: transform 300ms ease-out;
+}
+
+.tg-plate-card::before {
+	content: '';
+	position: absolute;
+	inset: 0;
+	border-radius: inherit;
+	border: 1px solid var(--tg-border);
+	background: color-mix(in srgb, var(--tg-paper) 84%, var(--tg-ink) 16%);
+	opacity: 0.7;
+	transform: translateY(6px);
+	z-index: -1;
+	pointer-events: none;
+	transition: transform 300ms ease-out, opacity 300ms ease-out;
+}
+
+.tg-plate-card:hover {
+	transform: translateY(-4px);
+}
+
+.tg-plate-card:hover::before {
+	transform: translateY(12px);
+	opacity: 1;
+}
+
+.tg-section-eyebrow {
+	display: block;
+	font-family: var(--tg-font-sans);
+	font-size: 11px;
+	font-weight: 600;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var(--tg-muted-2);
+	margin-bottom: 6px;
+}
+
+.tg-section-title {
+	font-family: var(--tg-font-serif);
+	font-size: 26px;
+	font-weight: 600;
+	color: var(--tg-carbon);
+	line-height: 1.25;
+	margin: 0;
+}

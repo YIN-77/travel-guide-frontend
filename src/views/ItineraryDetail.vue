@@ -233,7 +233,7 @@ onMounted(() => {
   display: flex;
   height: 100%;
   overflow: hidden;
-  margin-left: 260px;
+  margin-left: var(--tg-sidebar-width, 240px);
 }
 
 .main-content {
