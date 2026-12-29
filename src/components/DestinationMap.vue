@@ -1,101 +1,162 @@
 <template>
   <div class="map-container">
-    <div v-if="latitude && longitude" class="map-wrapper">
-      <div class="map-canvas">
-        <div class="map-grid"></div>
-        <div class="map-lines horizontal"></div>
-        <div class="map-lines vertical"></div>
-        <div 
-          class="location-marker"
-          :style="{ left: markerX + '%', top: markerY + '%' }"
-        >
-          <span class="marker-icon">📍</span>
-        </div>
-        <div class="map-scale">
-          <span>⬆️ 北</span>
-        </div>
-      </div>
+    <div v-if="hasCoords" class="map-wrapper">
+      <div ref="mapEl" class="map-canvas"></div>
       <div class="map-info-panel">
         <div class="info-header">
-          <span class="info-icon">🗺️</span>
           <span class="info-title">{{ title }}</span>
         </div>
         <div class="info-content">
           <div class="info-row">
             <span class="info-label">纬度</span>
-            <span class="info-value">{{ latitude }}</span>
+            <span class="info-value">{{ lat.toFixed(5) }}</span>
           </div>
           <div class="info-row">
             <span class="info-label">经度</span>
-            <span class="info-value">{{ longitude }}</span>
-          </div>
-          <div class="info-row">
-            <span class="info-label">位置</span>
-            <span class="info-value">{{ hemisphere }}</span>
+            <span class="info-value">{{ lng.toFixed(5) }}</span>
           </div>
         </div>
+        <div v-if="loadError" class="map-error">{{ loadError }}</div>
         <div class="info-actions">
-          <button class="nav-btn" @click="openGoogleMaps">📍 打开Google地图</button>
-          <button class="nav-btn" @click="openBaiduMaps">📍 打开百度地图</button>
+          <button type="button" class="nav-btn amap" @click="openAmap">
+            在高德地图打开
+          </button>
         </div>
       </div>
     </div>
     <div v-else class="no-map">
-      <span class="no-map-icon">🗺️</span>
       <p>暂无位置信息</p>
     </div>
   </div>
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import AMapLoader from "@amap/amap-jsapi-loader";
 
 const props = defineProps({
   latitude: {
     type: [String, Number],
-    default: ''
+    default: "",
   },
   longitude: {
     type: [String, Number],
-    default: ''
+    default: "",
   },
   title: {
     type: String,
-    default: '景点位置'
+    default: "景点位置",
   },
   zoom: {
     type: Number,
-    default: 15
+    default: 14,
+  },
+});
+
+const mapEl = ref(null);
+const loadError = ref("");
+let map = null;
+let marker = null;
+let AMapRef = null;
+
+const lat = computed(() => parseFloat(props.latitude));
+const lng = computed(() => parseFloat(props.longitude));
+const hasCoords = computed(() => !isNaN(lat.value) && !isNaN(lng.value));
+
+const amapKey = import.meta.env.VITE_AMAP_KEY || "";
+const amapSecurity = import.meta.env.VITE_AMAP_SECURITY_CODE || "";
+
+const destroyMap = () => {
+  if (map) {
+    map.destroy();
+    map = null;
+    marker = null;
   }
-})
+};
 
-const lat = computed(() => parseFloat(props.latitude))
-const lng = computed(() => parseFloat(props.longitude))
+const initMap = async () => {
+  if (!mapEl.value || !hasCoords.value) return;
+  loadError.value = "";
 
-const markerX = computed(() => {
-  if (isNaN(lng.value)) return 50
-  return ((lng.value + 180) / 360) * 100
-})
+  if (!amapKey) {
+    loadError.value = "未配置 VITE_AMAP_KEY";
+    return;
+  }
 
-const markerY = computed(() => {
-  if (isNaN(lat.value)) return 50
-  return ((90 - lat.value) / 180) * 100
-})
+  destroyMap();
 
-const hemisphere = computed(() => {
-  if (isNaN(lat.value) || isNaN(lng.value)) return ''
-  const ns = lat.value >= 0 ? '北半球' : '南半球'
-  const ew = lng.value >= 0 ? '东半球' : '西半球'
-  return `${ns} · ${ew}`
-})
+  try {
+    if (amapSecurity) {
+      window._AMapSecurityConfig = {
+        securityJsCode: amapSecurity,
+      };
+    }
 
-const openGoogleMaps = () => {
-  window.open(`https://www.google.com/maps/place/${lat.value},${lng.value}`, '_blank')
-}
+    if (!AMapRef) {
+      AMapRef = await AMapLoader.load({
+        key: amapKey,
+        version: "2.0",
+        plugins: ["AMap.ToolBar", "AMap.Scale"],
+      });
+    }
 
-const openBaiduMaps = () => {
-  window.open(`https://map.baidu.com/search/${lat.value},${lng.value}`, '_blank')
-}
+    const AMap = AMapRef;
+    // 高德使用 [经度, 纬度]
+    const center = [lng.value, lat.value];
+
+    map = new AMap.Map(mapEl.value, {
+      zoom: props.zoom,
+      center,
+      viewMode: "2D",
+      resizeEnable: true,
+    });
+
+    marker = new AMap.Marker({
+      position: center,
+      title: props.title,
+    });
+    map.add(marker);
+
+    if (props.title) {
+      const safeTitle = String(props.title)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+      marker.setLabel({
+        direction: "top",
+        offset: new AMap.Pixel(0, -8),
+        content: `<div class="tg-map-bubble"><span class="tg-map-bubble__text">${safeTitle}</span></div>`,
+      });
+    }
+
+    map.addControl(new AMap.ToolBar({ position: "RB" }));
+    map.addControl(new AMap.Scale({ position: "LB" }));
+  } catch (err) {
+    loadError.value = err?.message || "高德地图加载失败，请检查 Key / 安全密钥";
+  }
+};
+
+const openAmap = () => {
+  window.open(
+    `https://uri.amap.com/marker?position=${lng.value},${
+      lat.value
+    }&name=${encodeURIComponent(props.title)}`,
+    "_blank"
+  );
+};
+
+onMounted(() => {
+  initMap();
+});
+
+watch([() => props.latitude, () => props.longitude, () => props.zoom], () => {
+  initMap();
+});
+
+onBeforeUnmount(() => {
+  destroyMap();
+});
 </script>
 
 <style scoped>
@@ -108,103 +169,16 @@ const openBaiduMaps = () => {
 
 .map-wrapper {
   display: flex;
-  gap: 20px;
+  gap: 16px;
 }
 
 .map-canvas {
   flex: 1;
   height: 350px;
-  position: relative;
-  background: linear-gradient(135deg, #e8f4f8 0%, #d0e6f0 100%);
   border-radius: 8px;
   overflow: hidden;
-  border: 2px solid #2c3e50;
-}
-
-.map-grid {
-  position: absolute;
-  width: 100%;
-  height: 100%;
-  background-image: 
-    linear-gradient(rgba(44, 62, 80, 0.1) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(44, 62, 80, 0.1) 1px, transparent 1px);
-  background-size: 30px 30px;
-}
-
-.map-lines {
-  position: absolute;
-  width: 100%;
-  height: 100%;
-}
-
-.map-lines.horizontal::before,
-.map-lines.horizontal::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: 1px;
-  background: rgba(44, 62, 80, 0.3);
-}
-
-.map-lines.horizontal::before {
-  top: 33.33%;
-}
-
-.map-lines.horizontal::after {
-  top: 66.66%;
-}
-
-.map-lines.vertical::before,
-.map-lines.vertical::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 1px;
-  background: rgba(44, 62, 80, 0.3);
-}
-
-.map-lines.vertical::before {
-  left: 33.33%;
-}
-
-.map-lines.vertical::after {
-  left: 66.66%;
-}
-
-.location-marker {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  z-index: 10;
-}
-
-.marker-icon {
-  font-size: 36px;
-  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3));
-  animation: pulse 2s infinite;
-}
-
-@keyframes pulse {
-  0%, 100% {
-    transform: scale(1);
-    opacity: 1;
-  }
-  50% {
-    transform: scale(1.1);
-    opacity: 0.8;
-  }
-}
-
-.map-scale {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  background: rgba(255, 255, 255, 0.9);
-  padding: 8px 12px;
-  border-radius: 6px;
-  font-size: 12px;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  border: 1px solid #e5e5e5;
+  z-index: 0;
 }
 
 .map-info-panel {
@@ -212,28 +186,22 @@ const openBaiduMaps = () => {
   background: white;
   border-radius: 8px;
   padding: 16px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  border: 1px solid #eee;
   display: flex;
   flex-direction: column;
 }
 
 .info-header {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 16px;
+  margin-bottom: 14px;
   padding-bottom: 12px;
   border-bottom: 1px solid #eee;
 }
 
-.info-icon {
-  font-size: 20px;
-}
-
 .info-title {
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 600;
-  color: #333;
+  color: #222;
+  line-height: 1.4;
 }
 
 .info-content {
@@ -261,12 +229,21 @@ const openBaiduMaps = () => {
   font-size: 13px;
   font-weight: 500;
   color: #333;
-  min-width: 100px;
-  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.map-error {
+  margin-top: 8px;
+  padding: 8px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #c45656;
+  background: #fff1f0;
+  border-radius: 6px;
 }
 
 .info-actions {
-  margin-top: 16px;
+  margin-top: 14px;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -274,62 +251,87 @@ const openBaiduMaps = () => {
 
 .nav-btn {
   width: 100%;
-  padding: 10px 12px;
-  border: none;
+  padding: 9px 12px;
+  border: 1px solid #ddd;
   border-radius: 6px;
   font-size: 13px;
   cursor: pointer;
-  transition: all 0.3s ease;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
+  background: #fff;
+  color: #333;
+  transition: background 0.2s ease, border-color 0.2s ease;
 }
 
-.nav-btn:nth-child(1) {
-  background: #4285f4;
-  color: white;
+.nav-btn:hover {
+  background: #f7f7f7;
+  border-color: #bbb;
 }
 
-.nav-btn:nth-child(1):hover {
-  background: #3367d6;
-}
-
-.nav-btn:nth-child(2) {
-  background: #3385ff;
-  color: white;
-}
-
-.nav-btn:nth-child(2):hover {
-  background: #2d78f4;
+.nav-btn.amap:hover {
+  border-color: #00b37a;
+  color: #00b37a;
 }
 
 .no-map {
-  height: 350px;
+  height: 220px;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
   color: #999;
-}
-
-.no-map-icon {
-  font-size: 64px;
-  margin-bottom: 16px;
+  font-size: 14px;
 }
 
 .no-map p {
   margin: 0;
-  font-size: 16px;
 }
 
 @media (max-width: 768px) {
   .map-wrapper {
     flex-direction: column;
   }
-  
+
   .map-info-panel {
     width: 100%;
   }
+}
+</style>
+
+<style>
+/* 高德 marker label 挂在地图 DOM 上，需全局样式 */
+.amap-marker-label {
+  border: none !important;
+  background: transparent !important;
+  padding: 0 !important;
+}
+
+.tg-map-bubble {
+  position: relative;
+  max-width: 200px;
+  padding: 6px 10px;
+  background: #111;
+  color: #fff;
+  border-radius: 8px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
+  line-height: 1.35;
+}
+
+.tg-map-bubble::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -5px;
+  transform: translateX(-50%);
+  border-width: 5px 5px 0;
+  border-style: solid;
+  border-color: #111 transparent transparent;
+}
+
+.tg-map-bubble__text {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 </style>

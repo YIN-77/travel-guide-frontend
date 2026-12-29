@@ -9,10 +9,14 @@
           <!-- 页面头部 -->
           <div class="page-header">
             <div class="header-left">
-              <h1 class="page-title">📅 行程规划</h1>
-              <p class="page-subtitle">探索精彩行程，获取旅行灵感</p>
+              <h1 class="page-title">行程规划</h1>
+              <p class="page-subtitle">按天数规划路线，复制灵感到自己的行程</p>
             </div>
-            <button v-if="isLoggedIn" class="create-btn" @click="openCreateModal">
+            <button
+              v-if="isLoggedIn"
+              class="create-btn"
+              @click="openCreateModal"
+            >
               <span class="btn-icon">+</span>
               创建行程
             </button>
@@ -22,120 +26,184 @@
             </button>
           </div>
 
-          <!-- 我的行程（已登录用户） -->
+          <!-- 我的行程：工具行 -->
           <div v-if="isLoggedIn && myItineraries.length > 0" class="section">
             <div class="section-header">
-              <h2 class="section-title">📋 我的行程</h2>
+              <h2 class="section-title">我的行程</h2>
+              <span class="section-subtitle">管理与编辑</span>
             </div>
-            <div class="itineraries-grid">
-              <div 
-                v-for="itinerary in myItineraries" 
-                :key="itinerary.id" 
-                class="itinerary-card"
+            <div class="my-itin-list">
+              <div
+                v-for="itinerary in myItineraries"
+                :key="itinerary.id"
+                class="my-itin-row"
                 @click="viewItineraryDetail(itinerary)"
               >
-                <div class="card-header">
-                  <div class="title-wrap">
-                    <h3 class="card-title">{{ itinerary.title }}</h3>
-                    <span v-if="itinerary.isPublic" class="public-tag">公开</span>
+                <div class="my-itin-thumb">
+                  <img
+                    v-if="itinerary.coverImage"
+                    :src="itinerary.coverImage"
+                    :alt="itinerary.title"
+                  />
+                  <span v-else class="thumb-fallback">{{
+                    getDaysCount(itinerary.startDate, itinerary.endDate) || "—"
+                  }}</span>
+                </div>
+                <div class="my-itin-body">
+                  <div class="my-itin-top">
+                    <h3 class="my-itin-title">{{ itinerary.title }}</h3>
+                    <span v-if="itinerary.isPublic" class="public-tag"
+                      >公开</span
+                    >
                     <span v-else class="private-tag">私密</span>
                   </div>
-                  <div class="card-actions" @click.stop>
-                    <button class="action-btn" @click="editItinerary(itinerary)" title="编辑">
-                      <span class="action-icon">✏️</span>
-                    </button>
-                    <button class="action-btn" @click="toggleStatus(itinerary)" :title="itinerary.isPublic ? '设为私密' : '设为公开'">
-                      <span class="action-icon">{{ itinerary.isPublic ? '🔒' : '👁️' }}</span>
-                    </button>
-                    <button class="action-btn delete" @click="deleteItinerary(itinerary.id)" title="删除">
-                      <span class="action-icon">🗑️</span>
-                    </button>
+                  <div class="my-itin-meta">
+                    <span>{{
+                      formatDateRange(itinerary.startDate, itinerary.endDate) ||
+                      "未设日期"
+                    }}</span>
+                    <span class="dot">·</span>
+                    <span
+                      >{{
+                        getDaysCount(itinerary.startDate, itinerary.endDate)
+                      }}
+                      天</span
+                    >
                   </div>
                 </div>
-                <div v-if="itinerary.coverImage" class="card-cover-small">
-                  <img :src="itinerary.coverImage" :alt="itinerary.title" />
-                </div>
-                <p v-if="itinerary.description" class="card-desc">{{ itinerary.description }}</p>
-                <div class="card-meta">
-                  <span class="meta-item">📅 {{ formatDateRange(itinerary.startDate, itinerary.endDate) }}</span>
-                  <span class="meta-item">💡 {{ getDaysCount(itinerary.startDate, itinerary.endDate) }} 天</span>
+                <div class="card-actions" @click.stop>
+                  <button
+                    class="action-btn"
+                    @click="editItinerary(itinerary)"
+                    title="编辑"
+                  >
+                    编辑
+                  </button>
+                  <button
+                    class="action-btn"
+                    @click="toggleStatus(itinerary)"
+                    :title="itinerary.isPublic ? '设为私密' : '设为公开'"
+                  >
+                    {{ itinerary.isPublic ? "私密" : "公开" }}
+                  </button>
+                  <button
+                    class="action-btn delete"
+                    @click="deleteItinerary(itinerary.id)"
+                    title="删除"
+                  >
+                    删除
+                  </button>
                 </div>
               </div>
             </div>
           </div>
 
-          <!-- 官方精选行程 -->
-          <div v-if="officialItineraries.length > 0" class="section">
+          <!-- 精选横幅：官方优先，否则热门 -->
+          <div v-if="featuredBanners.length > 0" class="section">
             <div class="section-header">
-              <h2 class="section-title">⭐ 官方精选行程</h2>
-              <span class="section-subtitle">官方认证优质行程</span>
+              <h2 class="section-title">精选路线</h2>
+              <span class="section-subtitle">{{
+                officialItineraries.length ? "官方认证" : "热门推荐"
+              }}</span>
             </div>
-            <div class="content-grid">
-              <div v-for="item in officialItineraries" :key="item.id" class="content-card official" @click="viewItineraryDetail(item)">
-                <div class="card-cover">
-                  <img :src="item.coverImage || getDefaultImage(item.title)" :alt="item.title" />
-                  <div class="card-tag official-tag">官方</div>
+            <div class="banner-stack">
+              <div
+                v-for="item in featuredBanners"
+                :key="item.id"
+                class="route-banner"
+                @click="viewItineraryDetail(item)"
+              >
+                <div class="banner-media">
+                  <img
+                    :src="item.coverImage || getDefaultImage(item.title)"
+                    :alt="item.title"
+                  />
+                  <span v-if="item.isOfficial" class="banner-badge">官方</span>
                 </div>
-                <div class="card-info">
+                <div class="banner-copy">
+                  <div class="banner-days">
+                    {{ getDaysCount(item.startDate, item.endDate) }} 日行程
+                  </div>
                   <h3>{{ item.title }}</h3>
-                  <p class="card-desc">{{ item.description }}</p>
-                  <div class="card-meta">
-                    <span class="meta-item">📅 {{ getDaysCount(item.startDate, item.endDate) }}天</span>
-                    <span class="meta-item">👍 {{ item.favorites || 0 }}</span>
+                  <p>{{ item.description || "查看完整日程与活动安排" }}</p>
+                  <div class="banner-meta">
+                    <span>{{ getAuthorName(item) }}</span>
+                    <span>收藏 {{ item.favorites || 0 }}</span>
                   </div>
                 </div>
               </div>
             </div>
           </div>
 
-          <!-- 热门行程推荐 -->
-          <div v-if="hotItineraries.length > 0" class="section">
+          <!-- 热门横滑 pill（不再整段同构卡） -->
+          <div v-if="hotPills.length > 0" class="section hot-pills-section">
             <div class="section-header">
-              <h2 class="section-title">🔥 热门行程推荐</h2>
-              <span class="section-subtitle">最受欢迎的旅行计划</span>
+              <h2 class="section-title">热门速览</h2>
             </div>
-            <div class="content-grid">
-              <div v-for="item in hotItineraries" :key="item.id" class="content-card" @click="viewItineraryDetail(item)">
-                <div class="card-cover">
-                  <img :src="item.coverImage || getDefaultImage(item.title)" :alt="item.title" />
-                  <div class="card-tag hot-tag">{{ getDaysCount(item.startDate, item.endDate) }}天</div>
-                </div>
-                <div class="card-info">
-                  <h3>{{ item.title }}</h3>
-                  <p class="card-desc">{{ item.description }}</p>
-                  <div class="card-meta">
-                    <span class="meta-item">👤 {{ getAuthorName(item) }}</span>
-                    <span class="meta-item">👍 {{ item.favorites || 0 }}</span>
-                  </div>
-                </div>
-              </div>
+            <div class="hot-pills">
+              <button
+                v-for="item in hotPills"
+                :key="item.id"
+                class="hot-pill"
+                @click="viewItineraryDetail(item)"
+              >
+                <span class="pill-days"
+                  >{{ getDaysCount(item.startDate, item.endDate) }}天</span
+                >
+                <span class="pill-title">{{ item.title }}</span>
+              </button>
             </div>
           </div>
 
-          <!-- 全部公开行程 -->
+          <!-- 全部：路线摘要卡 + 天数筛选 -->
           <div class="section">
             <div class="section-header">
-              <h2 class="section-title">🌍 全部行程</h2>
-              <span class="section-subtitle">发现更多精彩旅程</span>
+              <h2 class="section-title">全部行程</h2>
+              <span class="section-subtitle">按天数筛选路线</span>
             </div>
-            <div v-if="publicItineraries.length > 0" class="content-grid">
-              <div v-for="item in publicItineraries" :key="item.id" class="content-card" @click="viewItineraryDetail(item)">
-                <div class="card-cover">
-                  <img :src="item.coverImage || getDefaultImage(item.title)" :alt="item.title" />
-                  <div class="card-tag">{{ getDaysCount(item.startDate, item.endDate) }}天</div>
+            <div class="day-filter">
+              <button
+                v-for="opt in dayFilterOptions"
+                :key="opt.value"
+                class="day-chip"
+                :class="{ active: dayFilter === opt.value }"
+                @click="dayFilter = opt.value"
+              >
+                {{ opt.label }}
+              </button>
+            </div>
+            <div v-if="filteredPublicItineraries.length > 0" class="route-list">
+              <div
+                v-for="item in filteredPublicItineraries"
+                :key="item.id"
+                class="route-row"
+                @click="viewItineraryDetail(item)"
+              >
+                <div class="route-days-bar">
+                  <span class="days-num">{{
+                    getDaysCount(item.startDate, item.endDate) || "—"
+                  }}</span>
+                  <span class="days-unit">天</span>
                 </div>
-                <div class="card-info">
+                <div class="route-main">
                   <h3>{{ item.title }}</h3>
-                  <p class="card-desc">{{ item.description }}</p>
-                  <div class="card-meta">
-                    <span class="meta-item">👤 {{ getAuthorName(item) }}</span>
-                    <span class="meta-item">📅 {{ formatDateRange(item.startDate, item.endDate) }}</span>
+                  <p v-if="item.description">{{ item.description }}</p>
+                  <div class="route-meta">
+                    <span>{{ getAuthorName(item) }}</span>
+                    <span
+                      v-if="formatDateRange(item.startDate, item.endDate)"
+                      >{{ formatDateRange(item.startDate, item.endDate) }}</span
+                    >
+                    <span>收藏 {{ item.favorites || 0 }}</span>
                   </div>
+                </div>
+                <div v-if="item.coverImage" class="route-thumb">
+                  <img :src="item.coverImage" :alt="item.title" />
                 </div>
               </div>
             </div>
             <div v-else class="empty-state">
-              <p>暂无公开行程</p>
+              <p>暂无符合条件的公开行程</p>
             </div>
           </div>
         </div>
@@ -143,10 +211,14 @@
     </div>
 
     <!-- 创建/编辑行程弹窗 -->
-    <div v-if="showCreateModal" class="modal-overlay" @click.self="closeCreateModal">
+    <div
+      v-if="showCreateModal"
+      class="modal-overlay"
+      @click.self="closeCreateModal"
+    >
       <div class="modal create-modal">
         <div class="modal-header">
-          <h3>{{ editingItinerary ? '编辑行程' : '创建行程' }}</h3>
+          <h3>{{ editingItinerary ? "编辑行程" : "创建行程" }}</h3>
           <button class="close-btn" @click="closeCreateModal">×</button>
         </div>
         <div class="modal-body">
@@ -154,45 +226,95 @@
           <div class="form-section">
             <h4 class="form-section-title">基本信息</h4>
             <div class="form-group">
-              <label class="form-label">行程标题 <span class="required">*</span></label>
-              <input v-model="itineraryForm.title" type="text" class="form-input" placeholder="例如：东京5日游" />
+              <label class="form-label"
+                >行程标题 <span class="required">*</span></label
+              >
+              <input
+                v-model="itineraryForm.title"
+                type="text"
+                class="form-input"
+                placeholder="例如：东京5日游"
+              />
             </div>
             <div class="form-group">
               <label class="form-label">行程描述</label>
-              <textarea v-model="itineraryForm.description" class="form-textarea" rows="3" placeholder="描述一下你的行程..." />
+              <textarea
+                v-model="itineraryForm.description"
+                class="form-textarea"
+                rows="3"
+                placeholder="描述一下你的行程..."
+              />
             </div>
             <div class="form-group">
               <label class="form-label">封面图片</label>
               <div class="upload-options">
                 <div class="upload-option">
                   <span class="option-label">本地上传</span>
-                  <input type="file" accept="image/*" class="file-input" @change="handleCoverUpload" />
+                  <input
+                    type="file"
+                    accept="image/*"
+                    class="file-input"
+                    @change="handleCoverUpload"
+                  />
                   <label class="upload-btn" for="cover-upload">选择图片</label>
-                  <input type="file" id="cover-upload" accept="image/*" class="hidden-file-input" @change="handleCoverUpload" />
+                  <input
+                    type="file"
+                    id="cover-upload"
+                    accept="image/*"
+                    class="hidden-file-input"
+                    @change="handleCoverUpload"
+                  />
                 </div>
                 <div class="upload-option">
                   <span class="option-label">URL上传</span>
-                  <input v-model="itineraryForm.coverImage" type="text" class="form-input small-input" placeholder="输入图片URL" />
+                  <input
+                    v-model="itineraryForm.coverImage"
+                    type="text"
+                    class="form-input small-input"
+                    placeholder="输入图片URL"
+                  />
                 </div>
               </div>
               <div v-if="itineraryForm.coverImage" class="cover-preview-small">
                 <img :src="itineraryForm.coverImage" alt="封面预览" />
-                <button type="button" class="remove-image-btn" @click="removeCoverImage">×</button>
+                <button
+                  type="button"
+                  class="remove-image-btn"
+                  @click="removeCoverImage"
+                >
+                  ×
+                </button>
               </div>
             </div>
             <div class="form-row">
               <div class="form-group">
-                <label class="form-label">开始日期 <span class="required">*</span></label>
-                <input v-model="itineraryForm.startDate" type="date" class="form-input" />
+                <label class="form-label"
+                  >开始日期 <span class="required">*</span></label
+                >
+                <input
+                  v-model="itineraryForm.startDate"
+                  type="date"
+                  class="form-input"
+                />
               </div>
               <div class="form-group">
-                <label class="form-label">结束日期 <span class="required">*</span></label>
-                <input v-model="itineraryForm.endDate" type="date" class="form-input" />
+                <label class="form-label"
+                  >结束日期 <span class="required">*</span></label
+                >
+                <input
+                  v-model="itineraryForm.endDate"
+                  type="date"
+                  class="form-input"
+                />
               </div>
             </div>
             <div class="form-group">
               <label class="form-checkbox-label">
-                <input v-model="itineraryForm.isPublic" type="checkbox" class="form-checkbox" />
+                <input
+                  v-model="itineraryForm.isPublic"
+                  type="checkbox"
+                  class="form-checkbox"
+                />
                 <span>公开行程（其他用户可以看到）</span>
               </label>
             </div>
@@ -202,60 +324,136 @@
           <div class="form-section">
             <div class="form-section-header">
               <h4 class="form-section-title">行程活动</h4>
-              <button type="button" class="add-activity-btn" @click="addActivity">
+              <button
+                type="button"
+                class="add-activity-btn"
+                @click="addActivity"
+              >
                 + 添加活动
               </button>
             </div>
-            <div v-if="itineraryForm.activities.length === 0" class="empty-activities">
+            <div
+              v-if="itineraryForm.activities.length === 0"
+              class="empty-activities"
+            >
               <p>暂无活动安排，点击上方按钮添加</p>
             </div>
             <div v-else class="activities-list">
-              <div v-for="(activity, index) in itineraryForm.activities" :key="index" class="activity-item">
+              <div
+                v-for="(activity, index) in itineraryForm.activities"
+                :key="index"
+                class="activity-item"
+              >
                 <div class="activity-header">
                   <span class="activity-number">第{{ index + 1 }}项</span>
-                  <button type="button" class="remove-activity-btn" @click="removeActivity(index)">删除</button>
+                  <button
+                    type="button"
+                    class="remove-activity-btn"
+                    @click="removeActivity(index)"
+                  >
+                    删除
+                  </button>
                 </div>
                 <div class="activity-form-row">
                   <div class="form-group">
                     <label class="form-label">日期</label>
                     <select v-model="activity.dayNumber" class="form-input">
-                      <option v-for="day in totalDays" :key="day" :value="day">第{{ day }}天</option>
+                      <option v-for="day in totalDays" :key="day" :value="day">
+                        第{{ day }}天
+                      </option>
                     </select>
                   </div>
                   <div class="form-group">
                     <label class="form-label">时间</label>
-                    <input v-model="activity.time" type="time" class="form-input" />
+                    <input
+                      v-model="activity.time"
+                      type="time"
+                      class="form-input"
+                    />
                   </div>
                 </div>
                 <div class="form-group">
-                  <label class="form-label">活动标题 <span class="required">*</span></label>
-                  <input v-model="activity.title" type="text" class="form-input" placeholder="例如：游览故宫" />
+                  <label class="form-label"
+                    >活动标题 <span class="required">*</span></label
+                  >
+                  <input
+                    v-model="activity.title"
+                    type="text"
+                    class="form-input"
+                    placeholder="例如：游览故宫"
+                  />
                 </div>
                 <div class="form-group">
                   <label class="form-label">地点/景点</label>
-                  <input v-model="activity.location" type="text" class="form-input" placeholder="例如：北京市东城区" />
+                  <input
+                    v-model="activity.location"
+                    type="text"
+                    class="form-input"
+                    placeholder="例如：北京市东城区"
+                  />
                 </div>
                 <div class="form-group">
                   <label class="form-label">详细描述</label>
-                  <textarea v-model="activity.description" class="form-textarea" rows="2" placeholder="描述活动详情..." />
+                  <textarea
+                    v-model="activity.description"
+                    class="form-textarea"
+                    rows="2"
+                    placeholder="描述活动详情..."
+                  />
                 </div>
                 <div class="form-group">
                   <label class="form-label">活动图片</label>
                   <div class="activity-images-input">
-                    <div v-for="(img, imgIdx) in activity.images" :key="imgIdx" class="activity-image-preview">
+                    <div
+                      v-for="(img, imgIdx) in activity.images"
+                      :key="imgIdx"
+                      class="activity-image-preview"
+                    >
                       <img :src="img" alt="活动图片" />
-                      <button type="button" class="remove-image-btn" @click="removeActivityImage(index, imgIdx)">×</button>
+                      <button
+                        type="button"
+                        class="remove-image-btn"
+                        @click="removeActivityImage(index, imgIdx)"
+                      >
+                        ×
+                      </button>
                     </div>
                     <div class="add-image-input">
                       <div class="upload-options small">
                         <div class="upload-option">
-                          <input type="file" accept="image/*" class="file-input" @change="(e) => handleActivityImageUpload(e, index)" />
-                          <label class="upload-btn small-btn" :for="'activity-upload-' + index">选择图片</label>
-                          <input type="file" :id="'activity-upload-' + index" accept="image/*" class="hidden-file-input" @change="(e) => handleActivityImageUpload(e, index)" />
+                          <input
+                            type="file"
+                            accept="image/*"
+                            class="file-input"
+                            @change="(e) => handleActivityImageUpload(e, index)"
+                          />
+                          <label
+                            class="upload-btn small-btn"
+                            :for="'activity-upload-' + index"
+                            >选择图片</label
+                          >
+                          <input
+                            type="file"
+                            :id="'activity-upload-' + index"
+                            accept="image/*"
+                            class="hidden-file-input"
+                            @change="(e) => handleActivityImageUpload(e, index)"
+                          />
                         </div>
                         <div class="upload-option">
-                          <input v-model="activity.newImageUrl" type="text" class="form-input mini-input" placeholder="图片URL" />
-                          <button type="button" class="add-image-btn" @click="addActivityImage(index)">添加</button>
+                          <input
+                            v-model="activity.newImageUrl"
+                            type="text"
+                            class="form-input mini-input"
+                            placeholder="图片URL"
+                          />
+                          <button
+                            type="button"
+                            class="add-image-btn"
+                            @click="addActivityImage(index)"
+                          >
+                            添加
+                          </button>
                         </div>
                       </div>
                     </div>
@@ -268,14 +466,18 @@
         <div class="modal-footer">
           <button class="btn cancel" @click="closeCreateModal">取消</button>
           <button class="btn primary" @click="saveItinerary" :disabled="saving">
-            {{ saving ? '保存中...' : (editingItinerary ? '更新' : '创建') }}
+            {{ saving ? "保存中..." : editingItinerary ? "更新" : "创建" }}
           </button>
         </div>
       </div>
     </div>
 
     <!-- 行程详情弹窗 -->
-    <div v-if="showDetailModal" class="modal-overlay" @click.self="closeDetailModal">
+    <div
+      v-if="showDetailModal"
+      class="modal-overlay"
+      @click.self="closeDetailModal"
+    >
       <div class="modal detail-modal">
         <div class="modal-header">
           <h3>{{ currentItinerary?.title }}</h3>
@@ -283,28 +485,75 @@
         </div>
         <div class="modal-body">
           <div v-if="currentItinerary?.coverImage" class="detail-cover">
-            <img :src="currentItinerary.coverImage" :alt="currentItinerary.title" />
+            <img
+              :src="currentItinerary.coverImage"
+              :alt="currentItinerary.title"
+            />
           </div>
           <p class="detail-desc">{{ currentItinerary?.description }}</p>
           <div class="detail-meta">
-            <span>📅 {{ formatDateRange(currentItinerary?.startDate, currentItinerary?.endDate) }}</span>
-            <span>💡 {{ getDaysCount(currentItinerary?.startDate, currentItinerary?.endDate) }} 天</span>
+            <span
+              >📅
+              {{
+                formatDateRange(
+                  currentItinerary?.startDate,
+                  currentItinerary?.endDate
+                )
+              }}</span
+            >
+            <span
+              >💡
+              {{
+                getDaysCount(
+                  currentItinerary?.startDate,
+                  currentItinerary?.endDate
+                )
+              }}
+              天</span
+            >
             <span>👤 {{ getAuthorName(currentItinerary) }}</span>
           </div>
-          
+
           <!-- 按天显示活动 -->
-          <div v-if="groupedActivities && Object.keys(groupedActivities).length > 0" class="days-container">
-            <div v-for="(activities, dayNum) in groupedActivities" :key="dayNum" class="day-section">
+          <div
+            v-if="
+              groupedActivities && Object.keys(groupedActivities).length > 0
+            "
+            class="days-container"
+          >
+            <div
+              v-for="(activities, dayNum) in groupedActivities"
+              :key="dayNum"
+              class="day-section"
+            >
               <h4 class="day-title">第{{ dayNum }}天</h4>
               <div class="day-activities">
-                <div v-for="activity in activities" :key="activity.id" class="activity-detail-item">
-                  <div class="activity-time-badge">{{ activity.time || '待定' }}</div>
+                <div
+                  v-for="activity in activities"
+                  :key="activity.id"
+                  class="activity-detail-item"
+                >
+                  <div class="activity-time-badge">
+                    {{ activity.time || "待定" }}
+                  </div>
                   <div class="activity-content">
                     <h5>{{ activity.title }}</h5>
-                    <p v-if="activity.location" class="activity-location">📍 {{ activity.location }}</p>
-                    <p v-if="activity.description" class="activity-desc">{{ activity.description }}</p>
-                    <div v-if="activity.images && activity.images.length > 0" class="activity-detail-images">
-                      <img v-for="(img, idx) in activity.images" :key="idx" :src="img" :alt="'活动图片' + (idx + 1)" />
+                    <p v-if="activity.location" class="activity-location">
+                      📍 {{ activity.location }}
+                    </p>
+                    <p v-if="activity.description" class="activity-desc">
+                      {{ activity.description }}
+                    </p>
+                    <div
+                      v-if="activity.images && activity.images.length > 0"
+                      class="activity-detail-images"
+                    >
+                      <img
+                        v-for="(img, idx) in activity.images"
+                        :key="idx"
+                        :src="img"
+                        :alt="'活动图片' + (idx + 1)"
+                      />
                     </div>
                   </div>
                 </div>
@@ -319,7 +568,11 @@
     </div>
 
     <!-- 登录提示弹窗 -->
-    <div v-if="showAuthModal" class="modal-overlay" @click.self="showAuthModal = false">
+    <div
+      v-if="showAuthModal"
+      class="modal-overlay"
+      @click.self="showAuthModal = false"
+    >
       <div class="modal">
         <div class="modal-header">
           <h3>提示</h3>
@@ -333,7 +586,9 @@
           </div>
         </div>
         <div class="modal-footer">
-          <button class="btn cancel" @click="showAuthModal = false">取消</button>
+          <button class="btn cancel" @click="showAuthModal = false">
+            取消
+          </button>
           <button class="btn primary" @click="goToLogin">去登录</button>
         </div>
       </div>
@@ -343,330 +598,373 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted } from 'vue'
-import { useRouter } from 'vue-router'
-import { useAuthStore } from '../stores/auth'
-import { itineraryAPI } from '../api/itinerary'
-import { ElMessage, ElMessageBox } from 'element-plus'
-import Navbar from '../components/Navbar.vue'
-import Sidebar from '../components/Sidebar.vue'
-import MobileBottomNav from '../components/MobileBottomNav.vue'
+import { ref, computed, onMounted, onUnmounted } from "vue";
+import { useRouter } from "vue-router";
+import { useAuthStore } from "../stores/auth";
+import { itineraryAPI } from "../api/itinerary";
+import { ElMessage, ElMessageBox } from "element-plus";
+import Navbar from "../components/Navbar.vue";
+import Sidebar from "../components/Sidebar.vue";
+import MobileBottomNav from "../components/MobileBottomNav.vue";
 
-const router = useRouter()
-const authStore = useAuthStore()
+const router = useRouter();
+const authStore = useAuthStore();
 
 // 定时刷新热门行程
-let hotRefreshInterval = null
+let hotRefreshInterval = null;
 
 // 状态
-const myItineraries = ref([])
-const hotItineraries = ref([])
-const officialItineraries = ref([])
-const publicItineraries = ref([])
-const currentItinerary = ref(null)
-const showCreateModal = ref(false)
-const showDetailModal = ref(false)
-const showAuthModal = ref(false)
-const editingItinerary = ref(null)
-const saving = ref(false)
-const loading = ref(false)
+const myItineraries = ref([]);
+const hotItineraries = ref([]);
+const officialItineraries = ref([]);
+const publicItineraries = ref([]);
+const currentItinerary = ref(null);
+const showCreateModal = ref(false);
+const showDetailModal = ref(false);
+const showAuthModal = ref(false);
+const editingItinerary = ref(null);
+const saving = ref(false);
+const loading = ref(false);
+const dayFilter = ref("all");
+const dayFilterOptions = [
+  { label: "全部", value: "all" },
+  { label: "3日", value: "3" },
+  { label: "5日", value: "5" },
+  { label: "7日+", value: "7plus" },
+];
 
 // 表单
 const itineraryForm = ref({
-  title: '',
-  description: '',
-  coverImage: '',
-  startDate: '',
-  endDate: '',
+  title: "",
+  description: "",
+  coverImage: "",
+  startDate: "",
+  endDate: "",
   isPublic: false,
-  activities: []
-})
+  activities: [],
+});
 
 // 计算属性
-const isLoggedIn = computed(() => authStore.isUserLoggedIn)
+const isLoggedIn = computed(() => authStore.isUserLoggedIn);
+
+/** 精选横幅：官方前 1 条，无官方则用热门第 1 条 */
+const featuredBanners = computed(() => {
+  const official = officialItineraries.value.slice(0, 1);
+  if (official.length) return official;
+  return hotItineraries.value.slice(0, 1);
+});
+
+/** 热门 pill：排除已在横幅中的项 */
+const hotPills = computed(() => {
+  const bannerIds = new Set(featuredBanners.value.map((i) => i.id));
+  return hotItineraries.value.filter((i) => !bannerIds.has(i.id)).slice(0, 4);
+});
+
+/** 全部列表按天数筛选 */
+const filteredPublicItineraries = computed(() => {
+  const list = publicItineraries.value || [];
+  if (dayFilter.value === "all") return list;
+  return list.filter((item) => {
+    const days = getDaysCount(item.startDate, item.endDate);
+    if (dayFilter.value === "3") return days > 0 && days <= 3;
+    if (dayFilter.value === "5") return days >= 4 && days <= 5;
+    if (dayFilter.value === "7plus") return days >= 7;
+    return true;
+  });
+});
 
 const totalDays = computed(() => {
-  if (!itineraryForm.value.startDate || !itineraryForm.value.endDate) return 1
-  const start = new Date(itineraryForm.value.startDate)
-  const end = new Date(itineraryForm.value.endDate)
-  return Math.max(1, Math.ceil((end - start) / (1000 * 60 * 60 * 24)) + 1)
-})
+  if (!itineraryForm.value.startDate || !itineraryForm.value.endDate) return 1;
+  const start = new Date(itineraryForm.value.startDate);
+  const end = new Date(itineraryForm.value.endDate);
+  return Math.max(1, Math.ceil((end - start) / (1000 * 60 * 60 * 24)) + 1);
+});
 
 const groupedActivities = computed(() => {
-  if (!currentItinerary.value?.days) return {}
-  const grouped = {}
-  currentItinerary.value.days.forEach(day => {
-    const dayNum = day.dayNumber
-    if (!grouped[dayNum]) grouped[dayNum] = []
+  if (!currentItinerary.value?.days) return {};
+  const grouped = {};
+  currentItinerary.value.days.forEach((day) => {
+    const dayNum = day.dayNumber;
+    if (!grouped[dayNum]) grouped[dayNum] = [];
     if (day.activities) {
-      day.activities.forEach(activity => {
+      day.activities.forEach((activity) => {
         grouped[dayNum].push({
           ...activity,
-          time: activity.startTime
-        })
-      })
+          time: activity.startTime,
+        });
+      });
     }
-  })
-  return grouped
-})
+  });
+  return grouped;
+});
 
 // 默认图片
 const getDefaultImage = (title) => {
   const images = [
-    'https://images.unsplash.com/photo-1528164344705-47542687000d?w=400&h=280&fit=crop',
-    'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?w=400&h=280&fit=crop',
-    'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=400&h=280&fit=crop',
-    'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=400&h=280&fit=crop'
-  ]
-  const index = title ? title.charCodeAt(0) % images.length : 0
-  return images[index]
-}
+    "https://images.unsplash.com/photo-1528164344705-47542687000d?w=400&h=280&fit=crop",
+    "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?w=400&h=280&fit=crop",
+    "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=400&h=280&fit=crop",
+    "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=400&h=280&fit=crop",
+  ];
+  const index = title ? title.charCodeAt(0) % images.length : 0;
+  return images[index];
+};
 
 // 格式化日期
 const formatDateRange = (startDate, endDate) => {
-  if (!startDate || !endDate) return ''
-  const start = new Date(startDate)
-  const end = new Date(endDate)
-  return `${start.getMonth() + 1}月${start.getDate()}日 - ${end.getMonth() + 1}月${end.getDate()}日`
-}
+  if (!startDate || !endDate) return "";
+  const start = new Date(startDate);
+  const end = new Date(endDate);
+  return `${start.getMonth() + 1}月${start.getDate()}日 - ${
+    end.getMonth() + 1
+  }月${end.getDate()}日`;
+};
 
 const getDaysCount = (startDate, endDate) => {
-  if (!startDate || !endDate) return 0
-  const start = new Date(startDate)
-  const end = new Date(endDate)
-  return Math.ceil((end - start) / (1000 * 60 * 60 * 24)) + 1
-}
+  if (!startDate || !endDate) return 0;
+  const start = new Date(startDate);
+  const end = new Date(endDate);
+  return Math.ceil((end - start) / (1000 * 60 * 60 * 24)) + 1;
+};
 
 // 获取作者名称（官方行程显示"官方平台"）
 const getAuthorName = (item) => {
-  if (!item) return '匿名'
-  if (item.isOfficial || item.userId === 0) return '官方平台'
-  return item.User?.nickname || item.User?.username || item.author?.username || '匿名'
-}
+  if (!item) return "匿名";
+  if (item.isOfficial || item.userId === 0) return "官方平台";
+  return (
+    item.User?.nickname ||
+    item.User?.username ||
+    item.author?.username ||
+    "匿名"
+  );
+};
 
 // 加载数据
 const loadHotItineraries = async () => {
   try {
-    const res = await itineraryAPI.getHotList({ limit: 4 })
+    const res = await itineraryAPI.getHotList({ limit: 4 });
     if (res.code === 200) {
-      hotItineraries.value = res.data?.list || res.data || []
+      hotItineraries.value = res.data?.list || res.data || [];
     }
   } catch (error) {
-    console.error('加载热门行程失败:', error)
+    console.error("加载热门行程失败:", error);
   }
-}
+};
 
 const loadOfficialItineraries = async () => {
   try {
-    const res = await itineraryAPI.getOfficialList({ limit: 4 })
+    const res = await itineraryAPI.getOfficialList({ limit: 4 });
     if (res.code === 200) {
-      officialItineraries.value = res.data?.list || res.data || []
+      officialItineraries.value = res.data?.list || res.data || [];
     }
   } catch (error) {
-    console.error('加载官方行程失败:', error)
+    console.error("加载官方行程失败:", error);
   }
-}
+};
 
 const loadPublicItineraries = async () => {
   try {
-    const res = await itineraryAPI.getPublicList({ limit: 12 })
+    const res = await itineraryAPI.getPublicList({ limit: 12 });
     if (res.code === 200) {
-      publicItineraries.value = res.data?.list || res.data || []
+      publicItineraries.value = res.data?.list || res.data || [];
     }
   } catch (error) {
-    console.error('加载公开行程失败:', error)
+    console.error("加载公开行程失败:", error);
   }
-}
+};
 
 const loadMyItineraries = async () => {
-  if (!isLoggedIn.value) return
+  if (!isLoggedIn.value) return;
   try {
-    const res = await itineraryAPI.getAll()
+    const res = await itineraryAPI.getAll();
     if (res.code === 200) {
-      myItineraries.value = res.data?.list || res.data || []
+      myItineraries.value = res.data?.list || res.data || [];
     }
   } catch (error) {
-    console.error('加载我的行程失败:', error)
+    console.error("加载我的行程失败:", error);
   }
-}
+};
 
 // 查看行程详情
 const viewItineraryDetail = (itinerary) => {
-  router.push({ path: '/itinerary-detail', query: { id: itinerary.id } })
-}
+  router.push({ path: "/itinerary-detail", query: { id: itinerary.id } });
+};
 
 const closeDetailModal = () => {
-  showDetailModal.value = false
-  currentItinerary.value = null
-}
+  showDetailModal.value = false;
+  currentItinerary.value = null;
+};
 
 // 创建/编辑行程
 const openCreateModal = () => {
-  editingItinerary.value = null
-  const today = new Date()
-  const future = new Date(today)
-  future.setDate(future.getDate() + 3)
-  const fmt = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  editingItinerary.value = null;
+  const today = new Date();
+  const future = new Date(today);
+  future.setDate(future.getDate() + 3);
+  const fmt = (d) =>
+    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
+      d.getDate()
+    ).padStart(2, "0")}`;
   itineraryForm.value = {
-    title: '',
-    description: '',
-    coverImage: '',
+    title: "",
+    description: "",
+    coverImage: "",
     startDate: fmt(today),
     endDate: fmt(future),
     isPublic: false,
-    activities: []
-  }
-  showCreateModal.value = true
-}
+    activities: [],
+  };
+  showCreateModal.value = true;
+};
 
 const closeCreateModal = () => {
-  showCreateModal.value = false
-  editingItinerary.value = null
+  showCreateModal.value = false;
+  editingItinerary.value = null;
   itineraryForm.value = {
-    title: '',
-    description: '',
-    coverImage: '',
-    startDate: '',
-    endDate: '',
+    title: "",
+    description: "",
+    coverImage: "",
+    startDate: "",
+    endDate: "",
     isPublic: false,
-    activities: []
-  }
-}
+    activities: [],
+  };
+};
 
 const editItinerary = async (itinerary) => {
   try {
-    const res = await itineraryAPI.getMyById(itinerary.id)
+    const res = await itineraryAPI.getMyById(itinerary.id);
     if (res.code === 200) {
-      editingItinerary.value = res.data
+      editingItinerary.value = res.data;
       // 处理activities数据格式
-      const activities = []
+      const activities = [];
       if (res.data.days) {
-        res.data.days.forEach(day => {
+        res.data.days.forEach((day) => {
           if (day.activities) {
-            day.activities.forEach(act => {
+            day.activities.forEach((act) => {
               activities.push({
                 dayNumber: day.dayNumber,
-                time: act.startTime || '',
-                title: act.title || '',
-                location: act.location || '',
-                description: act.description || '',
+                time: act.startTime || "",
+                title: act.title || "",
+                location: act.location || "",
+                description: act.description || "",
                 images: act.images || [],
-                newImageUrl: ''
-              })
-            })
+                newImageUrl: "",
+              });
+            });
           }
-        })
+        });
       }
       itineraryForm.value = {
         title: res.data.title,
-        description: res.data.description || '',
-        coverImage: res.data.coverImage || '',
-        startDate: res.data.startDate ? res.data.startDate.split('T')[0] : '',
-        endDate: res.data.endDate ? res.data.endDate.split('T')[0] : '',
+        description: res.data.description || "",
+        coverImage: res.data.coverImage || "",
+        startDate: res.data.startDate ? res.data.startDate.split("T")[0] : "",
+        endDate: res.data.endDate ? res.data.endDate.split("T")[0] : "",
         isPublic: res.data.isPublic || false,
-        activities: activities
-      }
-      showCreateModal.value = true
+        activities: activities,
+      };
+      showCreateModal.value = true;
     }
   } catch (error) {
-    console.error('加载行程详情失败:', error)
-    ElMessage.error('加载失败')
+    console.error("加载行程详情失败:", error);
+    ElMessage.error("加载失败");
   }
-}
+};
 
 const addActivity = () => {
   itineraryForm.value.activities.push({
     dayNumber: 1,
-    time: '',
-    title: '',
-    location: '',
-    description: '',
+    time: "",
+    title: "",
+    location: "",
+    description: "",
     images: [],
-    newImageUrl: ''
-  })
-}
+    newImageUrl: "",
+  });
+};
 
 const removeActivity = (index) => {
-  itineraryForm.value.activities.splice(index, 1)
-}
+  itineraryForm.value.activities.splice(index, 1);
+};
 
 const addActivityImage = (activityIndex) => {
-  const activity = itineraryForm.value.activities[activityIndex]
+  const activity = itineraryForm.value.activities[activityIndex];
   if (activity.newImageUrl && activity.newImageUrl.trim()) {
-    activity.images.push(activity.newImageUrl.trim())
-    activity.newImageUrl = ''
+    activity.images.push(activity.newImageUrl.trim());
+    activity.newImageUrl = "";
   }
-}
+};
 
 const removeActivityImage = (activityIndex, imageIndex) => {
-  itineraryForm.value.activities[activityIndex].images.splice(imageIndex, 1)
-}
+  itineraryForm.value.activities[activityIndex].images.splice(imageIndex, 1);
+};
 
 const handleCoverUpload = async (event) => {
-  const file = event.target.files[0]
-  if (!file) return
-  
-  const formData = new FormData()
-  formData.append('image', file)
-  
+  const file = event.target.files[0];
+  if (!file) return;
+
+  const formData = new FormData();
+  formData.append("image", file);
+
   try {
-    const res = await fetch('/api/upload/image', {
-      method: 'POST',
-      body: formData
-    })
-    const data = await res.json()
+    const res = await fetch("/api/upload/image", {
+      method: "POST",
+      body: formData,
+    });
+    const data = await res.json();
     if (data.code === 200) {
-      itineraryForm.value.coverImage = data.data.url
-      ElMessage.success('封面上传成功')
+      itineraryForm.value.coverImage = data.data.url;
+      ElMessage.success("封面上传成功");
     } else {
-      ElMessage.error(data.message || '上传失败')
+      ElMessage.error(data.message || "上传失败");
     }
   } catch (error) {
-    console.error('上传失败:', error)
-    ElMessage.error('上传失败')
+    console.error("上传失败:", error);
+    ElMessage.error("上传失败");
   }
-}
+};
 
 const removeCoverImage = () => {
-  itineraryForm.value.coverImage = ''
-}
+  itineraryForm.value.coverImage = "";
+};
 
 const handleActivityImageUpload = async (event, activityIndex) => {
-  const file = event.target.files[0]
-  if (!file) return
-  
-  const formData = new FormData()
-  formData.append('image', file)
-  
+  const file = event.target.files[0];
+  if (!file) return;
+
+  const formData = new FormData();
+  formData.append("image", file);
+
   try {
-    const res = await fetch('/api/upload/image', {
-      method: 'POST',
-      body: formData
-    })
-    const data = await res.json()
+    const res = await fetch("/api/upload/image", {
+      method: "POST",
+      body: formData,
+    });
+    const data = await res.json();
     if (data.code === 200) {
-      itineraryForm.value.activities[activityIndex].images.push(data.data.url)
-      ElMessage.success('图片上传成功')
+      itineraryForm.value.activities[activityIndex].images.push(data.data.url);
+      ElMessage.success("图片上传成功");
     } else {
-      ElMessage.error(data.message || '上传失败')
+      ElMessage.error(data.message || "上传失败");
     }
   } catch (error) {
-    console.error('上传失败:', error)
-    ElMessage.error('上传失败')
+    console.error("上传失败:", error);
+    ElMessage.error("上传失败");
   }
-}
+};
 
 const saveItinerary = async () => {
   if (!itineraryForm.value.title) {
-    ElMessage.warning('请填写行程标题')
-    return
+    ElMessage.warning("请填写行程标题");
+    return;
   }
   if (!itineraryForm.value.startDate || !itineraryForm.value.endDate) {
-    ElMessage.warning('请选择开始和结束日期')
-    return
+    ElMessage.warning("请选择开始和结束日期");
+    return;
   }
 
-  saving.value = true
+  saving.value = true;
   try {
     const data = {
       title: itineraryForm.value.title,
@@ -675,106 +973,109 @@ const saveItinerary = async () => {
       startDate: itineraryForm.value.startDate,
       endDate: itineraryForm.value.endDate,
       isPublic: itineraryForm.value.isPublic,
-      activities: itineraryForm.value.activities.filter(a => a.title).map(a => ({
-        dayNumber: a.dayNumber,
-        time: a.time,
-        title: a.title,
-        location: a.location,
-        description: a.description,
-        images: a.images
-      }))
-    }
+      activities: itineraryForm.value.activities
+        .filter((a) => a.title)
+        .map((a) => ({
+          dayNumber: a.dayNumber,
+          time: a.time,
+          title: a.title,
+          location: a.location,
+          description: a.description,
+          images: a.images,
+        })),
+    };
 
-    let res
+    let res;
     if (editingItinerary.value) {
-      res = await itineraryAPI.update(editingItinerary.value.id, data)
+      res = await itineraryAPI.update(editingItinerary.value.id, data);
     } else {
-      res = await itineraryAPI.create(data)
+      res = await itineraryAPI.create(data);
     }
 
     if (res.code === 200 || res.code === 201) {
-      ElMessage.success(editingItinerary.value ? '更新成功' : '创建成功')
-      closeCreateModal()
-      loadMyItineraries()
-      loadPublicItineraries()
+      ElMessage.success(editingItinerary.value ? "更新成功" : "创建成功");
+      closeCreateModal();
+      loadMyItineraries();
+      loadPublicItineraries();
     }
   } catch (error) {
-    console.error('保存行程失败:', error)
-    ElMessage.error('保存失败')
+    console.error("保存行程失败:", error);
+    ElMessage.error("保存失败");
   } finally {
-    saving.value = false
+    saving.value = false;
   }
-}
+};
 
 // 切换公开/私密状态
 const toggleStatus = async (itinerary) => {
   try {
-    const newStatus = !itinerary.isPublic
-    const res = await itineraryAPI.updateStatus(itinerary.id, newStatus)
+    const newStatus = !itinerary.isPublic;
+    const res = await itineraryAPI.updateStatus(itinerary.id, newStatus);
     if (res.code === 200) {
-      itinerary.isPublic = newStatus
-      ElMessage.success(newStatus ? '已设为公开' : '已设为私密')
-      loadPublicItineraries()
+      itinerary.isPublic = newStatus;
+      ElMessage.success(newStatus ? "已设为公开" : "已设为私密");
+      loadPublicItineraries();
     }
   } catch (error) {
-    console.error('更新状态失败:', error)
-    ElMessage.error('更新失败')
+    console.error("更新状态失败:", error);
+    ElMessage.error("更新失败");
   }
-}
+};
 
 // 删除行程
 const deleteItinerary = async (id) => {
   try {
-    await ElMessageBox.confirm('确定要删除这个行程吗？', '提示', {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
-      type: 'warning'
-    })
+    await ElMessageBox.confirm("确定要删除这个行程吗？", "提示", {
+      confirmButtonText: "确定",
+      cancelButtonText: "取消",
+      type: "warning",
+    });
 
-    const res = await itineraryAPI.delete(id)
-    console.log('删除行程响应:', res)
+    const res = await itineraryAPI.delete(id);
+    console.log("删除行程响应:", res);
     if (res.code === 200) {
-      ElMessage.success('删除成功')
-      loadMyItineraries()
+      ElMessage.success("删除成功");
+      loadMyItineraries();
     } else {
-      ElMessage.error(res.message || '删除失败')
+      ElMessage.error(res.message || "删除失败");
     }
   } catch (error) {
-    if (error !== 'cancel') {
-      console.error('删除行程失败:', error)
-      const errorMsg = error.response?.data?.message || error.message || '删除失败'
-      ElMessage.error(errorMsg)
+    if (error !== "cancel") {
+      console.error("删除行程失败:", error);
+      const errorMsg =
+        error.response?.data?.message || error.message || "删除失败";
+      ElMessage.error(errorMsg);
     }
   }
-}
+};
 
 // 跳转到登录
 const goToLogin = () => {
-  showAuthModal.value = false
-  router.push('/')
-}
+  showAuthModal.value = false;
+  router.push("/");
+};
 
 // 初始化
 onMounted(() => {
-  loadHotItineraries()
-  loadOfficialItineraries()
-  loadPublicItineraries()
+  loadHotItineraries();
+  loadOfficialItineraries();
+  loadPublicItineraries();
   if (isLoggedIn.value) {
-    loadMyItineraries()
+    loadMyItineraries();
   }
   // 启动定时刷新热门行程（每30秒刷新一次）
   hotRefreshInterval = setInterval(() => {
-    loadHotItineraries()
-  }, 30000)
-})
+    loadHotItineraries();
+  }, 30000);
+});
 
 // 组件卸载时清除定时器
 onUnmounted(() => {
   if (hotRefreshInterval) {
-    clearInterval(hotRefreshInterval)
-    hotRefreshInterval = null
+    clearInterval(hotRefreshInterval);
+    hotRefreshInterval = null;
   }
-})
+});
 </script>
 
 <style scoped>
@@ -881,46 +1182,86 @@ onUnmounted(() => {
   color: #888;
 }
 
-/* 行程卡片 */
-.itineraries-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: 20px;
-}
-
-.itinerary-card {
-  background: white;
-  border-radius: 16px;
-  padding: 16px;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
-  cursor: pointer;
-  transition: all 0.3s ease;
-}
-
-.itinerary-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
-}
-
-.card-header {
+/* 我的行程 · 工具行 */
+.my-itin-list {
   display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  margin-bottom: 8px;
+  flex-direction: column;
+  gap: 10px;
 }
 
-.title-wrap {
+.my-itin-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: white;
+  border: 1px solid #eee;
+  border-radius: 12px;
+  padding: 12px 14px;
+  cursor: pointer;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.my-itin-row:hover {
+  border-color: #ccc;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+}
+
+.my-itin-thumb {
+  width: 56px;
+  height: 56px;
+  border-radius: 10px;
+  overflow: hidden;
+  flex-shrink: 0;
+  background: #111;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.my-itin-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.thumb-fallback {
+  color: #fff;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.my-itin-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.my-itin-top {
   display: flex;
   align-items: center;
   gap: 8px;
-  flex: 1;
+  margin-bottom: 4px;
 }
 
-.card-title {
-  font-size: 16px;
+.my-itin-title {
+  font-size: 15px;
   font-weight: 600;
   color: #111;
   margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.my-itin-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #888;
+}
+
+.my-itin-meta .dot {
+  opacity: 0.5;
 }
 
 .public-tag {
@@ -929,6 +1270,7 @@ onUnmounted(() => {
   background: #e8f5e9;
   color: #2e7d32;
   border-radius: 10px;
+  flex-shrink: 0;
 }
 
 .private-tag {
@@ -937,159 +1279,292 @@ onUnmounted(() => {
   background: #fff3e0;
   color: #e65100;
   border-radius: 10px;
+  flex-shrink: 0;
 }
 
 .card-actions {
   display: flex;
-  gap: 4px;
+  gap: 6px;
+  flex-shrink: 0;
 }
 
 .action-btn {
-  width: 32px;
-  height: 32px;
-  border: none;
-  background: transparent;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid #e5e5e5;
+  background: #fff;
   border-radius: 8px;
+  font-size: 12px;
+  color: #333;
   cursor: pointer;
-  transition: all 0.3s ease;
+  transition: all 0.2s ease;
 }
 
 .action-btn:hover {
   background: #f5f5f5;
+  border-color: #ccc;
+}
+
+.action-btn.delete {
+  color: #c62828;
 }
 
 .action-btn.delete:hover {
   background: #ffebee;
+  border-color: #ffcdd2;
 }
 
-.card-cover-small {
-  width: 100%;
-  height: 80px;
-  border-radius: 8px;
-  overflow: hidden;
-  margin-bottom: 8px;
-}
-
-.card-cover-small img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.card-desc {
-  font-size: 14px;
-  color: #666;
-  margin: 0 0 8px 0;
-  line-height: 1.5;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  max-height: 42px;
-}
-
-.card-meta {
+/* 精选横幅 */
+.banner-stack {
   display: flex;
-  gap: 16px;
+  flex-direction: column;
+  gap: 14px;
 }
 
-.meta-item {
-  font-size: 13px;
-  color: #888;
-}
-
-/* 内容卡片网格 */
-.content-grid {
+.route-banner {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 20px;
-}
-
-.content-card {
-  background: white;
+  grid-template-columns: 168px 1fr;
+  height: 118px;
+  background: #111;
   border-radius: 12px;
   overflow: hidden;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
   cursor: pointer;
-  transition: all 0.3s ease;
+  transition: box-shadow 0.25s ease;
 }
 
-.content-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.15);
+.route-banner:hover {
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14);
 }
 
-.content-card.official {
-  border: 2px solid #ffd700;
-}
-
-.card-cover {
+.banner-media {
   position: relative;
-  height: 160px;
+  height: 100%;
   overflow: hidden;
 }
 
-.card-cover img {
+.banner-media img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 0.3s ease;
+  display: block;
 }
 
-.content-card:hover .card-cover img {
-  transform: scale(1.1);
-}
-
-.card-tag {
+.banner-badge {
   position: absolute;
   top: 10px;
-  right: 10px;
-  background: rgba(255, 255, 255, 0.95);
-  padding: 4px 12px;
-  border-radius: 16px;
-  font-size: 12px;
-  font-weight: 600;
-  color: #1e293b;
+  left: 10px;
+  background: #fff;
+  color: #111;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
 }
 
-.card-tag.official-tag {
-  background: linear-gradient(135deg, #ffd700, #ffaa00);
+.banner-copy {
+  padding: 14px 18px;
   color: #fff;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
 
-.card-tag.hot-tag {
-  background: linear-gradient(135deg, #ff6b6b, #ee5a6f);
-  color: #fff;
+.banner-days {
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.7;
+  margin-bottom: 4px;
 }
 
-.card-info {
-  padding: 16px;
-}
-
-.card-info h3 {
+.banner-copy h3 {
   font-size: 16px;
-  font-weight: 600;
-  color: #1e293b;
-  margin: 0 0 8px 0;
+  font-weight: 700;
+  margin: 0 0 6px;
+  line-height: 1.35;
 }
 
-.card-info .card-desc {
-  font-size: 14px;
-  color: #64748b;
-  margin: 0 0 12px 0;
+.banner-copy p {
+  font-size: 12px;
+  line-height: 1.5;
+  opacity: 0.75;
+  margin: 0 0 10px;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.banner-meta {
+  display: flex;
+  gap: 16px;
+  font-size: 12px;
+  opacity: 0.65;
+}
+
+/* 热门 pill */
+.hot-pills {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.hot-pill {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  background: #fff;
+  border: 1px solid #e5e5e5;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.hot-pill:hover {
+  border-color: #111;
+  background: #fafafa;
+}
+
+.pill-days {
+  font-size: 11px;
+  font-weight: 700;
+  background: #111;
+  color: #fff;
+  padding: 3px 8px;
+  border-radius: 999px;
+}
+
+.pill-title {
+  font-size: 13px;
+  color: #333;
+  max-width: 160px;
   overflow: hidden;
   text-overflow: ellipsis;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
+  white-space: nowrap;
 }
 
-.card-info .card-meta {
+/* 天数筛选 */
+.day-filter {
   display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.day-chip {
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid #e5e5e5;
+  background: #fff;
+  font-size: 13px;
+  color: #555;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.day-chip:hover {
+  border-color: #999;
+}
+
+.day-chip.active {
+  background: #111;
+  border-color: #111;
+  color: #fff;
+}
+
+/* 路线摘要卡 */
+.route-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.route-row {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  background: #fff;
+  border: 1px solid #eee;
+  border-radius: 10px;
+  overflow: hidden;
+  cursor: pointer;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.route-row:hover {
+  border-color: #ccc;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+}
+
+.route-days-bar {
+  width: 52px;
+  flex-shrink: 0;
+  background: #111;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+
+.days-num {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.days-unit {
+  font-size: 10px;
+  opacity: 0.7;
+}
+
+.route-main {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 14px;
+}
+
+.route-main h3 {
+  font-size: 14px;
+  font-weight: 600;
+  color: #111;
+  margin: 0 0 4px;
+}
+
+.route-main p {
+  font-size: 13px;
+  color: #666;
+  margin: 0 0 8px;
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.route-meta {
+  display: flex;
+  flex-wrap: wrap;
   gap: 12px;
   font-size: 12px;
-  color: #94a3b8;
+  color: #999;
+}
+
+.route-thumb {
+  width: 72px;
+  flex-shrink: 0;
+}
+
+.route-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  min-height: 72px;
 }
 
 /* 空状态 */
@@ -1667,21 +2142,76 @@ onUnmounted(() => {
 }
 
 @media (max-width: 768px) {
-  .itinerary-page .container { margin-left: 0; }
-  .itinerary-page .main-content { padding-bottom: 60px; }
-  .page-header { flex-direction: column; gap: 12px; align-items: flex-start; }
-  .page-title { font-size: 22px; }
-  .create-btn { width: 100%; justify-content: center; }
-  .itineraries-grid, .content-grid { grid-template-columns: 1fr; gap: 12px; }
-  .itinerary-card { padding: 12px; }
-  .card-title { font-size: 15px; }
-  .section-title { font-size: 18px; }
-  .scrollable-content { padding: 10px; }
-  .itinerary-detail .detail-meta { flex-wrap: wrap; }
-  .modal-overlay .modal { width: 95%; max-height: 85vh; margin: 10px auto; }
-  .create-modal { width: 95% !important; }
-  .form-row { flex-direction: column; }
-  .day-section { padding: 12px; }
-  .activity-form-row { flex-direction: column; gap: 8px; }
+  .itinerary-page .container {
+    margin-left: 0;
+  }
+  .itinerary-page .main-content {
+    padding-bottom: 60px;
+  }
+  .page-header {
+    flex-direction: column;
+    gap: 12px;
+    align-items: flex-start;
+  }
+  .page-title {
+    font-size: 22px;
+  }
+  .create-btn {
+    width: 100%;
+    justify-content: center;
+  }
+  .section-title {
+    font-size: 18px;
+  }
+  .scrollable-content {
+    padding: 10px;
+  }
+  .my-itin-row {
+    flex-wrap: wrap;
+  }
+  .card-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+  .route-banner {
+    grid-template-columns: 1fr;
+    height: auto;
+  }
+  .banner-media {
+    height: 110px;
+  }
+  .banner-copy {
+    padding: 12px 14px;
+  }
+  .banner-copy h3 {
+    font-size: 15px;
+  }
+  .route-thumb {
+    display: none;
+  }
+  .route-days-bar {
+    width: 46px;
+  }
+  .days-num {
+    font-size: 16px;
+  }
+  .modal-overlay .modal {
+    width: 95%;
+    max-height: 85vh;
+    margin: 10px auto;
+  }
+  .create-modal {
+    width: 95% !important;
+  }
+  .form-row {
+    flex-direction: column;
+  }
+  .day-section {
+    padding: 12px;
+  }
+  .activity-form-row {
+    flex-direction: column;
+    gap: 8px;
+  }
 }
 </style>

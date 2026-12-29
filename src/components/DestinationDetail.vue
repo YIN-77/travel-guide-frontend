@@ -22,7 +22,7 @@
                 :class="{ active: index === currentIndex }"
               />
             </div>
-            
+
             <!-- 导航按钮 -->
             <button class="nav-btn nav-prev" @click="prevImage">
               <span class="nav-icon">❮</span>
@@ -30,7 +30,7 @@
             <button class="nav-btn nav-next" @click="nextImage">
               <span class="nav-icon">❯</span>
             </button>
-            
+
             <!-- 指示器 -->
             <div class="indicator-container">
               <div
@@ -44,90 +44,118 @@
               </div>
             </div>
           </div>
-          
+
           <!-- 视频显示 -->
-        <div v-if="destination.video && showVideo" class="video-carousel">
-          <!-- YouTube 视频 -->
-          <iframe 
-            v-if="isYouTubeUrl(destination.video)"
-            :src="getYouTubeEmbedUrl(destination.video)"
-            frameborder="0"
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-            allowfullscreen
-            class="video-player"
-          ></iframe>
-          <!-- Bilibili 视频 -->
-          <iframe 
-            v-else-if="isBilibiliUrl(destination.video)"
-            :src="getBilibiliEmbedUrl(destination.video)"
-            frameborder="0"
-            allowfullscreen
-            class="video-player"
-          ></iframe>
-          <!-- 本地或其他视频 -->
-          <div v-else class="local-video-container">
-            <video 
-              ref="videoPlayer"
-              :src="displayVideoUrl" 
-              controls 
+          <div v-if="destination.video && showVideo" class="video-carousel">
+            <!-- YouTube 视频 -->
+            <iframe
+              v-if="isYouTubeUrl(destination.video)"
+              :src="getYouTubeEmbedUrl(destination.video)"
+              frameborder="0"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowfullscreen
               class="video-player"
-              preload="auto"
-              @error="handleVideoError"
-              @loadeddata="handleVideoLoaded"
-              @canplay="handleVideoCanPlay"
-              @play="handleVideoPlay"
-              @pause="handleVideoPause"
-            >
-              您的浏览器不支持视频播放
-            </video>
-            <!-- 中央播放按钮 -->
-            <button 
-              v-if="!isPlaying" 
-              class="center-play-btn"
-              @click="toggleVideoPlay"
-            >
-              <span class="play-icon">▶</span>
-            </button>
+            ></iframe>
+            <!-- Bilibili 视频 -->
+            <iframe
+              v-else-if="isBilibiliUrl(destination.video)"
+              :src="getBilibiliEmbedUrl(destination.video)"
+              frameborder="0"
+              allowfullscreen
+              class="video-player"
+            ></iframe>
+            <!-- 本地或其他视频 -->
+            <div v-else class="local-video-container">
+              <video
+                ref="videoPlayer"
+                :src="displayVideoUrl"
+                controls
+                class="video-player"
+                preload="auto"
+                @error="handleVideoError"
+                @loadeddata="handleVideoLoaded"
+                @canplay="handleVideoCanPlay"
+                @play="handleVideoPlay"
+                @pause="handleVideoPause"
+              >
+                您的浏览器不支持视频播放
+              </video>
+              <!-- 中央播放按钮 -->
+              <button
+                v-if="!isPlaying"
+                class="center-play-btn"
+                @click="toggleVideoPlay"
+              >
+                <span class="play-icon">▶</span>
+              </button>
+            </div>
+            <!-- 调试信息 - 仅在有错误时显示 -->
+            <div v-if="videoDebugInfo" class="video-debug">
+              <p>{{ videoDebugInfo }}</p>
+              <p>视频地址: {{ displayVideoUrl }}</p>
+            </div>
           </div>
-          <!-- 调试信息 - 仅在有错误时显示 -->
-          <div v-if="videoDebugInfo" class="video-debug">
-            <p>{{ videoDebugInfo }}</p>
-            <p>视频地址: {{ displayVideoUrl }}</p>
-          </div>
-        </div>
-          
+
           <!-- 媒体切换按钮 -->
           <div class="media-switch" v-if="destination.video">
-            <button class="switch-btn" :class="{ active: !showVideo }" @click="showVideo = false">
+            <button
+              class="switch-btn"
+              :class="{ active: !showVideo }"
+              @click="showVideo = false"
+            >
               <span>图片</span>
             </button>
-            <button class="switch-btn" :class="{ active: showVideo }" @click="showVideo = true">
+            <button
+              class="switch-btn"
+              :class="{ active: showVideo }"
+              @click="showVideo = true"
+            >
               <span>视频</span>
             </button>
           </div>
-          
+
           <!-- 景点信息悬浮层 -->
           <div class="hero-overlay">
             <div class="overlay-content">
               <h1 class="destination-title">{{ destination.name }}</h1>
               <div class="destination-meta">
-                <span class="meta-item location">📍 {{ destination.location }}</span>
-                <span class="meta-item rating">⭐ {{ destination.rating }}</span>
-                <span class="meta-item">❤️ {{ destination.likeCount || 0 }}</span>
-                <span class="meta-item">🔖 {{ destination.favoriteCount || 0 }}</span>
+                <span class="meta-item location">
+                  <el-icon><Location /></el-icon>
+                  {{ destination.location }}
+                </span>
+                <span class="meta-item rating">
+                  <el-icon><Star /></el-icon>
+                  {{ destination.rating }}
+                </span>
+                <span class="meta-item">
+                  <el-icon><Pointer /></el-icon>
+                  {{ destination.likeCount || 0 }}
+                </span>
+                <span class="meta-item">
+                  <el-icon><CollectionTag /></el-icon>
+                  {{ destination.favoriteCount || 0 }}
+                </span>
               </div>
               <div class="destination-tags">
-                <span v-for="tag in destination.Tags" :key="tag.id" class="tag">{{ tag.name }}</span>
+                <span
+                  v-for="tag in destination.Tags"
+                  :key="tag.id"
+                  class="tag"
+                  >{{ tag.name }}</span
+                >
               </div>
             </div>
           </div>
         </div>
-        
-        <!-- 缩略图列表 -->
-        <div class="thumbnail-strip" v-if="displayImages.length > 1 && !showVideo">
-          <div 
-            v-for="(img, index) in displayImages" 
-            :key="index" 
+
+        <!-- 缩略图列表：浮在轮播底部，不再单独占一条黑底 -->
+        <div
+          class="thumbnail-strip"
+          v-if="displayImages.length > 1 && !showVideo"
+        >
+          <div
+            v-for="(img, index) in displayImages"
+            :key="index"
             class="thumbnail-wrapper"
             :class="{ active: index === currentIndex }"
             @click="currentIndex = index"
@@ -140,37 +168,34 @@
 
     <!-- 内容区域 -->
     <div class="content-wrapper">
-      <div class="main-content">
+      <div class="detail-body">
         <!-- 操作栏 -->
         <div class="action-bar">
-          <button 
-            class="action-btn" 
+          <button
+            class="action-btn"
             :class="{ active: destination.isFavorite }"
             @click="handleFavorite"
           >
-            <span class="action-icon">{{ destination.isFavorite ? '🔖' : '🔖' }}</span>
-            <span>{{ destination.isFavorite ? '已收藏' : '收藏' }}</span>
+            <el-icon class="action-icon"><CollectionTag /></el-icon>
+            <span>{{ destination.isFavorite ? "已收藏" : "收藏" }}</span>
           </button>
-          <button 
-            class="action-btn" 
+          <button
+            class="action-btn"
             :class="{ active: destination.isLiked }"
             @click="handleLike"
           >
-            <span class="action-icon">{{ destination.isLiked ? '❤️' : '🤍' }}</span>
-            <span>{{ destination.isLiked ? '已点赞' : '点赞' }}</span>
+            <el-icon class="action-icon"><Pointer /></el-icon>
+            <span>{{ destination.isLiked ? "已点赞" : "点赞" }}</span>
           </button>
-          <button 
+          <button
             class="action-btn share-btn"
             @click="showShareMenu = !showShareMenu"
           >
-            <span class="action-icon">🔗</span>
+            <el-icon class="action-icon"><Share /></el-icon>
             <span>分享</span>
           </button>
-          <button 
-            class="action-btn compare-btn"
-            @click="handleAddToCompare"
-          >
-            <span class="action-icon">⚖️</span>
+          <button class="action-btn compare-btn" @click="handleAddToCompare">
+            <el-icon class="action-icon"><Switch /></el-icon>
             <span>加入对比</span>
           </button>
         </div>
@@ -180,19 +205,19 @@
           <div class="share-title">分享到</div>
           <div class="share-options">
             <button class="share-option" @click="copyShareLink">
-              <span class="share-icon">📋</span>
+              <el-icon class="share-icon"><Link /></el-icon>
               <span>复制链接</span>
             </button>
             <button class="share-option" @click="shareToWeChat">
-              <span class="share-icon">💬</span>
+              <el-icon class="share-icon"><ChatDotRound /></el-icon>
               <span>微信</span>
             </button>
             <button class="share-option" @click="shareToWeibo">
-              <span class="share-icon">📢</span>
+              <el-icon class="share-icon"><Promotion /></el-icon>
               <span>微博</span>
             </button>
             <button class="share-option" @click="shareToQQ">
-              <span class="share-icon">🐧</span>
+              <el-icon class="share-icon"><ChatLineRound /></el-icon>
               <span>QQ</span>
             </button>
           </div>
@@ -201,56 +226,79 @@
         <!-- 景点介绍 -->
         <section class="content-card">
           <div class="card-header">
-            <div class="header-icon">📖</div>
+            <div class="header-icon">
+              <el-icon><Document /></el-icon>
+            </div>
             <h2 class="card-title">景点介绍</h2>
           </div>
           <div class="card-body">
-            <p class="description">{{ destination.description || '暂无详细介绍' }}</p>
+            <p class="description">
+              {{ destination.description || "暂无详细介绍" }}
+            </p>
           </div>
         </section>
 
         <!-- 位置地图 -->
-        <section class="content-card" v-if="destination.latitude && destination.longitude">
+        <section
+          class="content-card"
+          v-if="destination.latitude && destination.longitude"
+        >
           <div class="card-header">
-            <div class="header-icon">🗺️</div>
+            <div class="header-icon">
+              <el-icon><MapLocation /></el-icon>
+            </div>
             <h2 class="card-title">景点位置</h2>
           </div>
           <div class="card-body">
-            <DestinationMap :latitude="destination.latitude" :longitude="destination.longitude" :title="destination.name" />
+            <DestinationMap
+              :latitude="destination.latitude"
+              :longitude="destination.longitude"
+              :title="destination.name"
+            />
           </div>
         </section>
 
         <!-- 实用信息 -->
         <section class="content-card" v-if="hasUsefulInfo">
           <div class="card-header">
-            <div class="header-icon">📋</div>
+            <div class="header-icon">
+              <el-icon><Notebook /></el-icon>
+            </div>
             <h2 class="card-title">实用信息</h2>
           </div>
           <div class="card-body">
             <div class="info-grid">
               <div class="info-item" v-if="destination.openingHours">
-                <div class="info-icon">⏰</div>
+                <div class="info-icon">
+                  <el-icon><Clock /></el-icon>
+                </div>
                 <div class="info-content">
                   <div class="info-label">开放时间</div>
                   <div class="info-value">{{ destination.openingHours }}</div>
                 </div>
               </div>
               <div class="info-item" v-if="destination.ticketPrice">
-                <div class="info-icon">🎫</div>
+                <div class="info-icon">
+                  <el-icon><Ticket /></el-icon>
+                </div>
                 <div class="info-content">
                   <div class="info-label">门票价格</div>
                   <div class="info-value">{{ destination.ticketPrice }}</div>
                 </div>
               </div>
               <div class="info-item" v-if="destination.duration">
-                <div class="info-icon">⌚</div>
+                <div class="info-icon">
+                  <el-icon><Timer /></el-icon>
+                </div>
                 <div class="info-content">
                   <div class="info-label">建议游玩</div>
                   <div class="info-value">{{ destination.duration }}</div>
                 </div>
               </div>
               <div class="info-item" v-if="destination.bestTime">
-                <div class="info-icon">🌤️</div>
+                <div class="info-icon">
+                  <el-icon><Sunny /></el-icon>
+                </div>
                 <div class="info-content">
                   <div class="info-label">最佳季节</div>
                   <div class="info-value">{{ destination.bestTime }}</div>
@@ -259,14 +307,18 @@
             </div>
             <div class="info-section" v-if="destination.transport">
               <div class="section-header">
-                <span class="section-icon">🚗</span>
+                <span class="section-icon"
+                  ><el-icon><Van /></el-icon
+                ></span>
                 <span class="section-title">交通指南</span>
               </div>
               <div class="section-content">{{ destination.transport }}</div>
             </div>
             <div class="info-section" v-if="destination.tips">
               <div class="section-header">
-                <span class="section-icon">💡</span>
+                <span class="section-icon"
+                  ><el-icon><InfoFilled /></el-icon
+                ></span>
                 <span class="section-title">温馨提示</span>
               </div>
               <div class="section-content">{{ destination.tips }}</div>
@@ -277,26 +329,43 @@
         <!-- 用户评论 -->
         <section class="content-card">
           <div class="card-header">
-            <div class="header-icon">💬</div>
+            <div class="header-icon">
+              <el-icon><ChatDotRound /></el-icon>
+            </div>
             <h2 class="card-title">用户评论</h2>
             <span class="review-count">({{ reviews.length }})</span>
           </div>
-          
+
           <!-- 添加评论表单 -->
           <div class="review-form-wrapper">
             <h3 class="form-title">发表评论</h3>
             <div v-if="!authStore.isUserLoggedIn" class="login-prompt">
               <p>请先登录后再发表评论</p>
-              <button class="login-btn" @click="showAuthModal = true">登录 / 注册</button>
+              <button class="login-btn" @click="showAuthModal = true">
+                登录 / 注册
+              </button>
             </div>
             <div v-else>
-              <el-form :model="reviewForm" :rules="reviewRules" ref="reviewFormRef" label-width="80px">
+              <el-form
+                :model="reviewForm"
+                :rules="reviewRules"
+                ref="reviewFormRef"
+                label-width="80px"
+              >
                 <div class="form-row">
                   <el-form-item label="评分" prop="rating" class="form-item">
-                    <el-rate v-model="reviewForm.rating" allow-half class="form-rate" />
+                    <el-rate
+                      v-model="reviewForm.rating"
+                      allow-half
+                      class="form-rate"
+                    />
                   </el-form-item>
                 </div>
-                <el-form-item label="评论内容" prop="content" class="form-item-full">
+                <el-form-item
+                  label="评论内容"
+                  prop="content"
+                  class="form-item-full"
+                >
                   <el-input
                     v-model="reviewForm.content"
                     type="textarea"
@@ -309,16 +378,36 @@
                   <div class="form-actions-row">
                     <!-- 图片上传按钮 -->
                     <label class="upload-image-btn">
-                      <input type="file" accept="image/*" class="upload-input-hidden" @change="handleUploadImage" />
-                      <span>📷 图片</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        class="upload-input-hidden"
+                        @change="handleUploadImage"
+                      />
+                      <el-icon><Picture /></el-icon>
+                      <span>图片</span>
                     </label>
                     <!-- 图片预览 -->
-                    <div v-for="(img, idx) in uploadedImages" :key="idx" class="upload-preview-item">
+                    <div
+                      v-for="(img, idx) in uploadedImages"
+                      :key="idx"
+                      class="upload-preview-item"
+                    >
                       <img :src="img" class="upload-preview-img" />
-                      <button class="remove-preview-btn" @click="removeImage(idx)">×</button>
+                      <button
+                        class="remove-preview-btn"
+                        @click="removeImage(idx)"
+                      >
+                        ×
+                      </button>
                     </div>
-                    <el-button type="primary" @click="handleSubmitReview" :loading="submitting" class="submit-btn">
-                      {{ replyingTo ? '发表回复' : '发表评论' }}
+                    <el-button
+                      type="primary"
+                      @click="handleSubmitReview"
+                      :loading="submitting"
+                      class="submit-btn"
+                    >
+                      {{ replyingTo ? "发表回复" : "发表评论" }}
                     </el-button>
                   </div>
                 </el-form-item>
@@ -327,9 +416,18 @@
           </div>
 
           <!-- 评论输入区回复提示 -->
-          <div v-if="replyingTo && authStore.isUserLoggedIn" class="reply-indicator">
-            <span>回复 @{{ replyingTo.user?.nickname || replyingTo.user_name }}</span>
-            <button class="cancel-reply-btn" @click="cancelReply">取消回复</button>
+          <div
+            v-if="replyingTo && authStore.isUserLoggedIn"
+            class="reply-indicator"
+          >
+            <span
+              >回复 @{{
+                replyingTo.user?.nickname || replyingTo.user_name
+              }}</span
+            >
+            <button class="cancel-reply-btn" @click="cancelReply">
+              取消回复
+            </button>
           </div>
 
           <!-- 评论列表 -->
@@ -338,20 +436,38 @@
             <div v-for="review in reviews" :key="review.id" class="review-card">
               <div class="review-header">
                 <div class="reviewer-avatar">
-                  <span class="avatar-text">{{ (review.user?.nickname || review.user_name).charAt(0).toUpperCase() }}</span>
+                  <span class="avatar-text">{{
+                    (review.user?.nickname || review.user_name)
+                      .charAt(0)
+                      .toUpperCase()
+                  }}</span>
                 </div>
                 <div class="reviewer-info">
-                  <span class="reviewer-name">{{ review.user?.nickname || review.user_name }}</span>
+                  <span class="reviewer-name">{{
+                    review.user?.nickname || review.user_name
+                  }}</span>
                   <div class="review-meta">
-                    <span v-if="review.rating" class="review-rating">⭐ {{ review.rating }}</span>
-                    <span class="review-date">{{ formatDate(review.created_at) }}</span>
+                    <span v-if="review.rating" class="review-rating">
+                      <el-icon><Star /></el-icon>
+                      {{ review.rating }}
+                    </span>
+                    <span class="review-date">{{
+                      formatDate(review.created_at)
+                    }}</span>
                   </div>
                 </div>
               </div>
               <p class="review-content">{{ review.content }}</p>
               <!-- 评论图片 -->
-              <div v-if="review.images && review.images.length > 0" class="review-images">
-                <div v-for="(img, imgIdx) in review.images" :key="imgIdx" class="review-image-wrapper">
+              <div
+                v-if="review.images && review.images.length > 0"
+                class="review-images"
+              >
+                <div
+                  v-for="(img, imgIdx) in review.images"
+                  :key="imgIdx"
+                  class="review-image-wrapper"
+                >
                   <img :src="processImageUrl(img)" class="review-image" />
                 </div>
               </div>
@@ -362,31 +478,58 @@
                   :class="{ liked: review._liked }"
                   @click="handleLikeReview(review)"
                 >
-                  <span class="like-icon">{{ review._liked ? '❤️' : '🤍' }}</span>
+                  <el-icon class="like-icon"><Pointer /></el-icon>
                   <span class="like-count">{{ review.like_count || 0 }}</span>
                 </button>
-                <button class="reply-btn" @click="startReply(review)" v-if="authStore.isUserLoggedIn">
-                  💬 回复
+                <button
+                  class="reply-btn"
+                  @click="startReply(review)"
+                  v-if="authStore.isUserLoggedIn"
+                >
+                  <el-icon><ChatDotRound /></el-icon>
+                  回复
                 </button>
               </div>
 
               <!-- 子评论（回复） -->
-              <div v-if="review.replies && review.replies.length > 0" class="replies-container">
-                <div v-for="reply in review.replies" :key="reply.id" class="reply-card">
+              <div
+                v-if="review.replies && review.replies.length > 0"
+                class="replies-container"
+              >
+                <div
+                  v-for="reply in review.replies"
+                  :key="reply.id"
+                  class="reply-card"
+                >
                   <div class="review-header">
                     <div class="reviewer-avatar reply-avatar">
-                      <span class="avatar-text">{{ (reply.user?.nickname || reply.user_name).charAt(0).toUpperCase() }}</span>
+                      <span class="avatar-text">{{
+                        (reply.user?.nickname || reply.user_name)
+                          .charAt(0)
+                          .toUpperCase()
+                      }}</span>
                     </div>
                     <div class="reviewer-info">
-                      <span class="reviewer-name">{{ reply.user?.nickname || reply.user_name }}</span>
+                      <span class="reviewer-name">{{
+                        reply.user?.nickname || reply.user_name
+                      }}</span>
                       <div class="review-meta">
-                        <span class="review-date">{{ formatDate(reply.created_at) }}</span>
+                        <span class="review-date">{{
+                          formatDate(reply.created_at)
+                        }}</span>
                       </div>
                     </div>
                   </div>
                   <p class="review-content">{{ reply.content }}</p>
-                  <div v-if="reply.images && reply.images.length > 0" class="review-images">
-                    <div v-for="(img, imgIdx) in reply.images" :key="imgIdx" class="review-image-wrapper">
+                  <div
+                    v-if="reply.images && reply.images.length > 0"
+                    class="review-images"
+                  >
+                    <div
+                      v-for="(img, imgIdx) in reply.images"
+                      :key="imgIdx"
+                      class="review-image-wrapper"
+                    >
                       <img :src="processImageUrl(img)" class="review-image" />
                     </div>
                   </div>
@@ -396,431 +539,494 @@
                       :class="{ liked: reply._liked }"
                       @click="handleLikeReview(reply)"
                     >
-                      <span class="like-icon">{{ reply._liked ? '❤️' : '🤍' }}</span>
-                      <span class="like-count">{{ reply.like_count || 0 }}</span>
+                      <el-icon class="like-icon"><Pointer /></el-icon>
+                      <span class="like-count">{{
+                        reply.like_count || 0
+                      }}</span>
                     </button>
                   </div>
                 </div>
               </div>
             </div>
-            
+
             <div v-if="reviews.length === 0" class="empty-state">
-              <div class="empty-icon">💭</div>
-              <p class="empty-text">暂无评论，快来发表第一条评论吧！</p>
+              <div class="empty-icon">
+                <el-icon :size="36"><ChatDotRound /></el-icon>
+              </div>
+              <p class="empty-text">暂无评论，欢迎写下第一条体验</p>
             </div>
           </div>
         </section>
       </div>
     </div>
 
-    <AuthModal v-if="showAuthModal" @close="showAuthModal = false" @success="onAuthSuccess" />
+    <AuthModal
+      v-if="showAuthModal"
+      @close="showAuthModal = false"
+      @success="onAuthSuccess"
+    />
   </div>
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted, watch } from 'vue'
-import { ElMessage } from 'element-plus'
-import { reviewAPI } from '../api/reviews'
-import { userAPI } from '../api/user'
-import { useAuthStore } from '../stores/auth'
-import AuthModal from './AuthModal.vue'
-import DestinationMap from './DestinationMap.vue'
+import { ref, reactive, computed, onMounted, watch } from "vue";
+import { ElMessage } from "element-plus";
+import {
+  Location,
+  Star,
+  Pointer,
+  CollectionTag,
+  Share,
+  Switch,
+  Link,
+  ChatDotRound,
+  Promotion,
+  ChatLineRound,
+  Document,
+  MapLocation,
+  Notebook,
+  Clock,
+  Ticket,
+  Timer,
+  Sunny,
+  Van,
+  InfoFilled,
+  Picture,
+} from "@element-plus/icons-vue";
+import { reviewAPI } from "../api/reviews";
+import { userAPI } from "../api/user";
+import { useAuthStore } from "../stores/auth";
+import AuthModal from "./AuthModal.vue";
+import DestinationMap from "./DestinationMap.vue";
 
 const props = defineProps({
   destination: {
     type: Object,
-    default: null
-  }
-})
+    default: null,
+  },
+});
 
-const emit = defineEmits(['back'])
+const emit = defineEmits(["back"]);
 
-const authStore = useAuthStore()
-const reviews = ref([])
-const reviewFormRef = ref(null)
-const submitting = ref(false)
-const currentIndex = ref(0)
-const showVideo = ref(false)
-const videoPlayer = ref(null)
-const videoDebugInfo = ref('')
-const isPlaying = ref(false)
-const showAuthModal = ref(false)
-const showShareMenu = ref(false)
-const replyingTo = ref(null)
-const uploadedImages = ref([])
-const uploadingImage = ref(false)
+const authStore = useAuthStore();
+const reviews = ref([]);
+const reviewFormRef = ref(null);
+const submitting = ref(false);
+const currentIndex = ref(0);
+const showVideo = ref(false);
+const videoPlayer = ref(null);
+const videoDebugInfo = ref("");
+const isPlaying = ref(false);
+const showAuthModal = ref(false);
+const showShareMenu = ref(false);
+const replyingTo = ref(null);
+const uploadedImages = ref([]);
+const uploadingImage = ref(false);
 
 const reviewForm = reactive({
   rating: 5,
-  content: ''
-})
+  content: "",
+});
 
 const reviewRules = {
-  content: [{ required: true, message: '请输入评论内容', trigger: 'blur' }]
-}
+  content: [{ required: true, message: "请输入评论内容", trigger: "blur" }],
+};
 
 // 处理图片URL，支持相对路径和绝对路径
 const processImageUrl = (url) => {
-  if (!url) return url
+  if (!url) return url;
   // 如果已经是绝对URL或data URL，直接返回
-  if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:')) {
-    return url
+  if (
+    url.startsWith("http://") ||
+    url.startsWith("https://") ||
+    url.startsWith("data:")
+  ) {
+    return url;
   }
   // 如果是相对路径，拼接baseURL
-  return `http://localhost:3000${url.startsWith('/') ? '' : '/'}${url}`
-}
+  return `http://localhost:3000${url.startsWith("/") ? "" : "/"}${url}`;
+};
 
 const formatDate = (dateString) => {
-  if (!dateString) return ''
-  const date = new Date(dateString)
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
-}
+  if (!dateString) return "";
+  const date = new Date(dateString);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(
+    2,
+    "0"
+  )}-${String(date.getDate()).padStart(2, "0")}`;
+};
 
 // 视频平台检测和链接转换函数（放在前面，因为其他函数会调用）
 const isYouTubeUrl = (url) => {
-  return /(?:youtube\.com|youtu\.be)/.test(url)
-}
+  return /(?:youtube\.com|youtu\.be)/.test(url);
+};
 
 const isBilibiliUrl = (url) => {
-  return /bilibili\.com/.test(url)
-}
+  return /bilibili\.com/.test(url);
+};
 
 const getYouTubeEmbedUrl = (url) => {
   // 匹配各种YouTube链接格式
-  const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/
-  const match = url.match(regExp)
-  const videoId = (match && match[2].length === 11) ? match[2] : null
-  
+  const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/;
+  const match = url.match(regExp);
+  const videoId = match && match[2].length === 11 ? match[2] : null;
+
   if (videoId) {
-    return `https://www.youtube.com/embed/${videoId}`
+    return `https://www.youtube.com/embed/${videoId}`;
   }
-  return url
-}
+  return url;
+};
 
 const getBilibiliEmbedUrl = (url) => {
   // 提取BV号或AV号
-  const bvMatch = url.match(/BV([a-zA-Z0-9]+)/)
-  const avMatch = url.match(/\/av(\d+)/)
-  
+  const bvMatch = url.match(/BV([a-zA-Z0-9]+)/);
+  const avMatch = url.match(/\/av(\d+)/);
+
   if (bvMatch) {
-    return `https://player.bilibili.com/player.html?bvid=BV${bvMatch[1]}&autoplay=0`
+    return `https://player.bilibili.com/player.html?bvid=BV${bvMatch[1]}&autoplay=0`;
   } else if (avMatch) {
-    return `https://player.bilibili.com/player.html?aid=${avMatch[1]}&autoplay=0`
+    return `https://player.bilibili.com/player.html?aid=${avMatch[1]}&autoplay=0`;
   }
-  
+
   // 尝试直接转换为iframe链接
-  return url.replace('www.bilibili.com/video/', 'player.bilibili.com/player.html?bvid=')
-}
+  return url.replace(
+    "www.bilibili.com/video/",
+    "player.bilibili.com/player.html?bvid="
+  );
+};
 
 // 处理视频URL，支持相对路径和绝对路径
 const processVideoUrl = (url) => {
-  if (!url) return url
+  if (!url) return url;
   // 如果是YouTube或B站链接，直接返回
   if (isYouTubeUrl(url) || isBilibiliUrl(url)) {
-    return url
+    return url;
   }
   // 如果已经是绝对URL或data URL，直接返回
-  if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:')) {
-    return url
+  if (
+    url.startsWith("http://") ||
+    url.startsWith("https://") ||
+    url.startsWith("data:")
+  ) {
+    return url;
   }
   // 如果是相对路径，拼接baseURL
-  return `http://localhost:3000${url.startsWith('/') ? '' : '/'}${url}`
-}
+  return `http://localhost:3000${url.startsWith("/") ? "" : "/"}${url}`;
+};
 
 // 规范化 images 字段：可能是数组，也可能是 JSON 字符串
 const normalizeImages = (images) => {
-  if (!images) return []
-  if (Array.isArray(images)) return images
-  if (typeof images === 'string') {
+  if (!images) return [];
+  if (Array.isArray(images)) return images;
+  if (typeof images === "string") {
     try {
-      const parsed = JSON.parse(images)
-      return Array.isArray(parsed) ? parsed : []
+      const parsed = JSON.parse(images);
+      return Array.isArray(parsed) ? parsed : [];
     } catch {
-      return []
+      return [];
     }
   }
-  return []
-}
+  return [];
+};
 
 const displayImages = computed(() => {
-  if (!props.destination) return []
-  const images = normalizeImages(props.destination.images)
+  if (!props.destination) return [];
+  const images = normalizeImages(props.destination.images);
   if (images.length > 0) {
-    return images.map(img => processImageUrl(img))
+    return images.map((img) => processImageUrl(img));
   }
   if (props.destination.image) {
-    return [processImageUrl(props.destination.image)]
+    return [processImageUrl(props.destination.image)];
   }
-  return ['https://via.placeholder.com/1920x600?text=No+Image']
-})
+  return ["https://via.placeholder.com/1920x600?text=No+Image"];
+});
 
 // 处理后的视频URL
 const displayVideoUrl = computed(() => {
-  return props.destination?.video ? processVideoUrl(props.destination.video) : ''
-})
+  return props.destination?.video
+    ? processVideoUrl(props.destination.video)
+    : "";
+});
 
 // 检查是否有实用信息
 const hasUsefulInfo = computed(() => {
-  if (!props.destination) return false
-  return props.destination.openingHours || 
-         props.destination.ticketPrice || 
-         props.destination.duration || 
-         props.destination.bestTime || 
-         props.destination.transport || 
-         props.destination.tips
-})
+  if (!props.destination) return false;
+  return (
+    props.destination.openingHours ||
+    props.destination.ticketPrice ||
+    props.destination.duration ||
+    props.destination.bestTime ||
+    props.destination.transport ||
+    props.destination.tips
+  );
+});
 
 const prevImage = () => {
-  currentIndex.value = currentIndex.value === 0
-    ? displayImages.value.length - 1
-    : currentIndex.value - 1
-}
+  currentIndex.value =
+    currentIndex.value === 0
+      ? displayImages.value.length - 1
+      : currentIndex.value - 1;
+};
 
 const nextImage = () => {
-  currentIndex.value = currentIndex.value === displayImages.value.length - 1
-    ? 0
-    : currentIndex.value + 1
-}
+  currentIndex.value =
+    currentIndex.value === displayImages.value.length - 1
+      ? 0
+      : currentIndex.value + 1;
+};
 
 const loadReviews = async () => {
-  if (!props.destination) return
+  if (!props.destination) return;
   try {
-    const res = await reviewAPI.getByDestination(props.destination.id)
+    const res = await reviewAPI.getByDestination(props.destination.id);
     if (res.code === 200) {
-      reviews.value = res.data.map(review => ({
+      reviews.value = res.data.map((review) => ({
         ...review,
         _liked: false,
-        replies: (review.replies || []).map(reply => ({
+        replies: (review.replies || []).map((reply) => ({
           ...reply,
-          _liked: false
-        }))
-      }))
+          _liked: false,
+        })),
+      }));
     }
   } catch (error) {
-    console.error('加载评论失败:', error)
+    console.error("加载评论失败:", error);
   }
-}
+};
 
 const handleFavorite = async () => {
   if (!authStore.isUserLoggedIn) {
-    showAuthModal.value = true
-    return
+    showAuthModal.value = true;
+    return;
   }
 
   try {
-    const res = await userAPI.toggleFavorite(props.destination.id)
+    const res = await userAPI.toggleFavorite(props.destination.id);
     if (res.code === 200) {
-      props.destination.isFavorite = res.data.isFavorite
+      props.destination.isFavorite = res.data.isFavorite;
       if (res.data.isFavorite) {
-        props.destination.favoriteCount = (props.destination.favoriteCount || 0) + 1
-        ElMessage.success('收藏成功')
+        props.destination.favoriteCount =
+          (props.destination.favoriteCount || 0) + 1;
+        ElMessage.success("收藏成功");
       } else {
-        props.destination.favoriteCount = Math.max(0, (props.destination.favoriteCount || 1) - 1)
-        ElMessage.success('已取消收藏')
+        props.destination.favoriteCount = Math.max(
+          0,
+          (props.destination.favoriteCount || 1) - 1
+        );
+        ElMessage.success("已取消收藏");
       }
     }
   } catch (error) {
-    ElMessage.error('操作失败')
+    ElMessage.error("操作失败");
   }
-}
+};
 
 const handleLike = async () => {
   if (!authStore.isUserLoggedIn) {
-    showAuthModal.value = true
-    return
+    showAuthModal.value = true;
+    return;
   }
 
   try {
-    const res = await userAPI.toggleLike(props.destination.id)
+    const res = await userAPI.toggleLike(props.destination.id);
     if (res.code === 200) {
-      props.destination.isLiked = res.data.isLiked
+      props.destination.isLiked = res.data.isLiked;
       if (res.data.isLiked) {
-        props.destination.likeCount = (props.destination.likeCount || 0) + 1
-        ElMessage.success('点赞成功')
+        props.destination.likeCount = (props.destination.likeCount || 0) + 1;
+        ElMessage.success("点赞成功");
       } else {
-        props.destination.likeCount = Math.max(0, (props.destination.likeCount || 1) - 1)
-        ElMessage.success('已取消点赞')
+        props.destination.likeCount = Math.max(
+          0,
+          (props.destination.likeCount || 1) - 1
+        );
+        ElMessage.success("已取消点赞");
       }
     }
   } catch (error) {
-    ElMessage.error('操作失败')
+    ElMessage.error("操作失败");
   }
-}
+};
 
 const handleSubmitReview = async () => {
-  if (!reviewFormRef.value) return
+  if (!reviewFormRef.value) return;
 
   await reviewFormRef.value.validate(async (valid) => {
     if (valid) {
-      submitting.value = true
+      submitting.value = true;
       try {
         if (replyingTo.value) {
           const res = await reviewAPI.reply(replyingTo.value.id, {
             content: reviewForm.content,
-            images: uploadedImages.value
-          })
+            images: uploadedImages.value,
+          });
           if (res.code === 200) {
-            ElMessage.success('回复成功')
-            const parentReview = reviews.value.find(r => r.id === replyingTo.value.id)
+            ElMessage.success("回复成功");
+            const parentReview = reviews.value.find(
+              (r) => r.id === replyingTo.value.id
+            );
             if (parentReview) {
-              if (!parentReview.replies) parentReview.replies = []
-              parentReview.replies.push({ ...res.data, _liked: false })
+              if (!parentReview.replies) parentReview.replies = [];
+              parentReview.replies.push({ ...res.data, _liked: false });
             }
-            cancelReply()
+            cancelReply();
           }
         } else {
           const res = await userAPI.addReview({
             destinationId: props.destination.id,
             content: reviewForm.content,
             rating: reviewForm.rating,
-            images: uploadedImages.value
-          })
+            images: uploadedImages.value,
+          });
           if (res.code === 200) {
-            ElMessage.success('评论发表成功')
-            loadReviews()
+            ElMessage.success("评论发表成功");
+            loadReviews();
           }
         }
-        reviewForm.content = ''
-        reviewForm.rating = 5
-        uploadedImages.value = []
+        reviewForm.content = "";
+        reviewForm.rating = 5;
+        uploadedImages.value = [];
       } catch (error) {
-        ElMessage.error(replyingTo.value ? '回复失败' : '评论发表失败')
+        ElMessage.error(replyingTo.value ? "回复失败" : "评论发表失败");
       } finally {
-        submitting.value = false
+        submitting.value = false;
       }
     }
-  })
-}
+  });
+};
 
 const startReply = (review) => {
-  replyingTo.value = review
-  reviewForm.content = ''
-  reviewForm.rating = 5
-  uploadedImages.value = []
-}
+  replyingTo.value = review;
+  reviewForm.content = "";
+  reviewForm.rating = 5;
+  uploadedImages.value = [];
+};
 
 const cancelReply = () => {
-  replyingTo.value = null
-  reviewForm.content = ''
-  reviewForm.rating = 5
-  uploadedImages.value = []
-}
+  replyingTo.value = null;
+  reviewForm.content = "";
+  reviewForm.rating = 5;
+  uploadedImages.value = [];
+};
 
 const handleLikeReview = async (review) => {
   if (!authStore.isUserLoggedIn) {
-    showAuthModal.value = true
-    return
+    showAuthModal.value = true;
+    return;
   }
   try {
-    const res = await reviewAPI.like(review.id)
+    const res = await reviewAPI.like(review.id);
     if (res.code === 200) {
-      review._liked = res.data.liked
-      review.like_count = res.data.like_count
+      review._liked = res.data.liked;
+      review.like_count = res.data.like_count;
     }
   } catch (error) {
-    console.error('点赞操作失败:', error)
+    console.error("点赞操作失败:", error);
   }
-}
+};
 
 const handleUploadImage = async (event) => {
-  const file = event.target.files[0]
-  if (!file) return
+  const file = event.target.files[0];
+  if (!file) return;
   if (file.size > 3 * 1024 * 1024) {
-    ElMessage.error('图片大小不能超过 3MB')
-    return
+    ElMessage.error("图片大小不能超过 3MB");
+    return;
   }
-  uploadingImage.value = true
+  uploadingImage.value = true;
   try {
-    const formData = new FormData()
-    formData.append('image', file)
-    const res = await reviewAPI.uploadImage(formData)
+    const formData = new FormData();
+    formData.append("image", file);
+    const res = await reviewAPI.uploadImage(formData);
     if (res.code === 200) {
-      uploadedImages.value.push(res.data.url)
+      uploadedImages.value.push(res.data.url);
     }
   } catch (error) {
-    ElMessage.error('图片上传失败')
+    ElMessage.error("图片上传失败");
   } finally {
-    uploadingImage.value = false
-    event.target.value = ''
+    uploadingImage.value = false;
+    event.target.value = "";
   }
-}
+};
 
 const removeImage = (index) => {
-  uploadedImages.value.splice(index, 1)
-}
+  uploadedImages.value.splice(index, 1);
+};
 
 const onAuthSuccess = () => {
-  showAuthModal.value = false
-}
+  showAuthModal.value = false;
+};
 
 const getShareUrl = () => {
-  return `${window.location.origin}/#/destination/${props.destination.id}`
-}
+  return `${window.location.origin}/#/destination/${props.destination.id}`;
+};
 
 const copyShareLink = async () => {
-  const url = getShareUrl()
+  const url = getShareUrl();
   try {
-    await navigator.clipboard.writeText(url)
-    ElMessage.success('链接已复制到剪贴板')
-    showShareMenu.value = false
+    await navigator.clipboard.writeText(url);
+    ElMessage.success("链接已复制到剪贴板");
+    showShareMenu.value = false;
   } catch (error) {
     // 降级方案
-    const textArea = document.createElement('textarea')
-    textArea.value = url
-    document.body.appendChild(textArea)
-    textArea.select()
-    document.execCommand('copy')
-    document.body.removeChild(textArea)
-    ElMessage.success('链接已复制到剪贴板')
-    showShareMenu.value = false
+    const textArea = document.createElement("textarea");
+    textArea.value = url;
+    document.body.appendChild(textArea);
+    textArea.select();
+    document.execCommand("copy");
+    document.body.removeChild(textArea);
+    ElMessage.success("链接已复制到剪贴板");
+    showShareMenu.value = false;
   }
-}
+};
 
 const shareToWeChat = () => {
-  ElMessage.info('请打开微信，粘贴链接分享给好友')
-  copyShareLink()
-}
+  ElMessage.info("请打开微信，粘贴链接分享给好友");
+  copyShareLink();
+};
 
 const shareToWeibo = () => {
-  const url = getShareUrl()
-  const title = props.destination.name
-  const weiboUrl = `https://service.weibo.com/share/share.php?url=${encodeURIComponent(url)}&title=${encodeURIComponent(title + ' - 旅游指南')}`
-  window.open(weiboUrl, '_blank', 'width=600,height=400')
-  showShareMenu.value = false
-}
+  const url = getShareUrl();
+  const title = props.destination.name;
+  const weiboUrl = `https://service.weibo.com/share/share.php?url=${encodeURIComponent(
+    url
+  )}&title=${encodeURIComponent(title + " - 旅游指南")}`;
+  window.open(weiboUrl, "_blank", "width=600,height=400");
+  showShareMenu.value = false;
+};
 
 const shareToQQ = () => {
-  const url = getShareUrl()
-  const title = props.destination.name
-  const qqUrl = `https://connect.qq.com/widget/shareqq/index.html?url=${encodeURIComponent(url)}&title=${encodeURIComponent(title)}`
-  window.open(qqUrl, '_blank', 'width=600,height=400')
-  showShareMenu.value = false
-}
+  const url = getShareUrl();
+  const title = props.destination.name;
+  const qqUrl = `https://connect.qq.com/widget/shareqq/index.html?url=${encodeURIComponent(
+    url
+  )}&title=${encodeURIComponent(title)}`;
+  window.open(qqUrl, "_blank", "width=600,height=400");
+  showShareMenu.value = false;
+};
 
 const handleAddToCompare = () => {
-  if (!props.destination) return
+  if (!props.destination) return;
 
-  const MAX_COMPARE = 4
-  let compareList = []
+  const MAX_COMPARE = 4;
+  let compareList = [];
 
   try {
-    const saved = sessionStorage.getItem('compareDestinations')
+    const saved = sessionStorage.getItem("compareDestinations");
     if (saved) {
-      compareList = JSON.parse(saved)
+      compareList = JSON.parse(saved);
     }
   } catch (e) {
-    compareList = []
+    compareList = [];
   }
 
-  const exists = compareList.some(item => item.id === props.destination.id)
+  const exists = compareList.some((item) => item.id === props.destination.id);
   if (exists) {
-    ElMessage.info('该景点已在对比列表中')
-    return
+    ElMessage.info("该景点已在对比列表中");
+    return;
   }
 
   if (compareList.length >= MAX_COMPARE) {
-    ElMessage.warning(`最多只能对比 ${MAX_COMPARE} 个景点`)
-    return
+    ElMessage.warning(`最多只能对比 ${MAX_COMPARE} 个景点`);
+    return;
   }
 
   compareList.push({
@@ -834,88 +1040,93 @@ const handleAddToCompare = () => {
     duration: props.destination.duration,
     openingHours: props.destination.openingHours,
     transport: props.destination.transport,
-    Tags: props.destination.Tags
-  })
+    Tags: props.destination.Tags,
+  });
 
-  sessionStorage.setItem('compareDestinations', JSON.stringify(compareList))
-  ElMessage.success(`已将「${props.destination.name}」加入对比列表`)
+  sessionStorage.setItem("compareDestinations", JSON.stringify(compareList));
+  ElMessage.success(`已将「${props.destination.name}」加入对比列表`);
 
   // 返回列表页
-  emit('back')
-}
+  emit("back");
+};
 
 watch(showVideo, (newVal) => {
   if (!newVal && videoPlayer.value) {
-    videoPlayer.value.pause()
+    videoPlayer.value.pause();
   }
   if (newVal && props.destination?.video) {
     // 当切换到视频时重置调试信息
-    videoDebugInfo.value = '正在加载视频...'
+    videoDebugInfo.value = "正在加载视频...";
   }
-})
+});
 
 const handleVideoError = (e) => {
-  console.error('视频加载错误:', e)
-  videoDebugInfo.value = '视频加载失败，请检查视频地址是否正确'
-  isPlaying.value = false
-}
+  console.error("视频加载错误:", e);
+  videoDebugInfo.value = "视频加载失败，请检查视频地址是否正确";
+  isPlaying.value = false;
+};
 
 const handleVideoLoaded = () => {
-  console.log('视频数据已加载')
-}
+  console.log("视频数据已加载");
+};
 
 const handleVideoCanPlay = () => {
-  console.log('视频可以播放了')
-  videoDebugInfo.value = ''
-}
+  console.log("视频可以播放了");
+  videoDebugInfo.value = "";
+};
 
 const handleVideoPlay = () => {
-  console.log('视频开始播放')
-  isPlaying.value = true
-}
+  console.log("视频开始播放");
+  isPlaying.value = true;
+};
 
 const handleVideoPause = () => {
-  console.log('视频暂停')
-  isPlaying.value = false
-}
+  console.log("视频暂停");
+  isPlaying.value = false;
+};
 
 const toggleVideoPlay = () => {
-  if (!videoPlayer.value) return
+  if (!videoPlayer.value) return;
   if (videoPlayer.value.paused) {
-    videoPlayer.value.play()
+    videoPlayer.value.play();
   } else {
-    videoPlayer.value.pause()
+    videoPlayer.value.pause();
   }
-}
+};
 
 onMounted(() => {
-  loadReviews()
-})
+  loadReviews();
+});
 </script>
 
 <style scoped>
-/* 整体背景 - 浅灰色 */
+/* 整体背景 - 浅灰色；overflow 须可见，避免裁切操作按钮悬停上移的边框 */
 .destination-detail {
   min-height: 100vh;
   background: #f5f5f5;
+  overflow: visible;
 }
 
 /* 英雄区域 */
 .hero-section {
   width: 100%;
   position: relative;
+  z-index: 0;
 }
 
 .carousel-wrapper {
   width: 100%;
+  position: relative;
+  border-radius: 0 0 16px 16px;
   overflow: hidden;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
 }
 
 /* 轮播容器 - 降低高度，保证一屏可见 */
 .carousel-container {
   position: relative;
   width: 100%;
-  height: 380px;
+  height: 400px;
   background: #1a1a1a;
 }
 
@@ -1015,7 +1226,7 @@ onMounted(() => {
   font-weight: bold;
 }
 
-/* 指示器 */
+/* 指示器默认贴近底部；有缩略图时由下方规则上移 */
 .indicator-container {
   position: absolute;
   bottom: 20px;
@@ -1024,6 +1235,14 @@ onMounted(() => {
   display: flex;
   gap: 10px;
   z-index: 10;
+}
+
+.carousel-wrapper:has(.thumbnail-strip) .indicator-container {
+  bottom: 84px;
+}
+
+.carousel-wrapper:has(.thumbnail-strip) .hero-overlay {
+  padding-bottom: 78px;
 }
 
 .indicator {
@@ -1150,8 +1369,13 @@ onMounted(() => {
   left: 0;
   right: 0;
   padding: 60px 40px 35px;
-  background: linear-gradient(transparent, rgba(0, 0, 0, 0.75));
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.72));
   z-index: 5;
+  pointer-events: none;
+}
+
+.hero-overlay .overlay-content {
+  pointer-events: auto;
 }
 
 .overlay-content {
@@ -1201,24 +1425,36 @@ onMounted(() => {
   border: 1px solid rgba(255, 255, 255, 0.2);
 }
 
-/* 缩略图条 - 深灰背景 */
+/* 缩略图条 - 叠在轮播底部，去掉独立黑底条 */
 .thumbnail-strip {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
   display: flex;
   gap: 10px;
-  padding: 15px;
+  padding: 8px 10px;
   justify-content: center;
-  background: #111;
+  background: rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(8px);
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  z-index: 12;
+  max-width: calc(100% - 40px);
+  overflow-x: auto;
 }
 
 .thumbnail-wrapper {
   position: relative;
-  width: 65px;
-  height: 48px;
-  border-radius: 6px;
+  flex-shrink: 0;
+  width: 60px;
+  height: 44px;
+  border-radius: 8px;
   overflow: hidden;
   cursor: pointer;
-  opacity: 0.45;
+  opacity: 0.55;
   transition: all 0.3s ease;
+  border: 2px solid transparent;
 }
 
 .thumbnail-wrapper:hover,
@@ -1227,7 +1463,8 @@ onMounted(() => {
 }
 
 .thumbnail-wrapper.active {
-  box-shadow: 0 0 0 2px white;
+  border-color: #fff;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
 }
 
 .thumbnail {
@@ -1236,24 +1473,30 @@ onMounted(() => {
   object-fit: cover;
 }
 
-/* 内容区域 */
+/* 内容区域 — 与轮播留足间距，悬停边框不被挡住 */
 .content-wrapper {
   width: 100%;
-  padding: 35px 20px;
+  padding: 32px 20px 35px;
+  position: relative;
+  z-index: 2;
 }
 
-.main-content {
+/* 不用全局 .main-content，避免继承 overflow:hidden 裁切悬停边框 */
+.detail-body {
   max-width: 800px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
   gap: 25px;
+  overflow: visible;
 }
 
 /* 操作栏 */
 .action-bar {
   display: flex;
   gap: 12px;
+  position: relative;
+  z-index: 3;
 }
 
 .action-btn {
@@ -1270,12 +1513,12 @@ onMounted(() => {
   font-weight: 600;
   color: #333;
   cursor: pointer;
-  transition: all 0.3s ease;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease,
+    background 0.25s ease;
 }
 
 .action-btn:hover {
   border-color: #111;
-  transform: translateY(-2px);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
 }
 
@@ -1286,7 +1529,7 @@ onMounted(() => {
 }
 
 .action-icon {
-  font-size: 18px;
+  font-size: 16px;
 }
 
 /* 内容卡片 - 纯白色+简约阴影 */
@@ -1314,6 +1557,7 @@ onMounted(() => {
   align-items: center;
   justify-content: center;
   font-size: 18px;
+  color: #555;
 }
 
 .card-title {
@@ -1509,6 +1753,9 @@ onMounted(() => {
 }
 
 .review-rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
   font-size: 11px;
   color: #666;
 }
@@ -1567,6 +1814,9 @@ onMounted(() => {
 }
 
 .reply-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   background: none;
   border: 1px solid #e5e5e5;
   border-radius: 16px;
@@ -1739,9 +1989,10 @@ onMounted(() => {
 }
 
 .empty-icon {
-  font-size: 42px;
-  display: block;
+  display: flex;
+  justify-content: center;
   margin-bottom: 10px;
+  color: #bbb;
 }
 
 .empty-text {
@@ -1799,18 +2050,27 @@ onMounted(() => {
     font-size: 13px;
   }
 
+  .indicator-container {
+    bottom: 76px;
+  }
+
+  .hero-overlay {
+    padding: 50px 15px 70px;
+  }
+
   .thumbnail-strip {
     gap: 8px;
-    padding: 12px;
+    padding: 6px 8px;
+    bottom: 12px;
   }
 
   .thumbnail-wrapper {
-    width: 55px;
-    height: 42px;
+    width: 52px;
+    height: 38px;
   }
 
   .content-wrapper {
-    padding: 25px 12px;
+    padding: 28px 12px 25px;
   }
 
   .content-card {
@@ -1886,6 +2146,7 @@ onMounted(() => {
 
 .share-icon {
   font-size: 16px;
+  display: inline-flex;
 }
 
 /* 实用信息样式 */
@@ -1912,8 +2173,11 @@ onMounted(() => {
 }
 
 .info-icon {
-  font-size: 24px;
+  font-size: 20px;
   line-height: 1;
+  color: #666;
+  display: inline-flex;
+  align-items: center;
 }
 
 .info-content {
@@ -1947,6 +2211,8 @@ onMounted(() => {
 
 .section-icon {
   font-size: 18px;
+  display: inline-flex;
+  color: #666;
 }
 
 .section-title {

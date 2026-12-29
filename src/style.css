@@ -169,11 +169,11 @@ body {
 	font-size: 15px;
 }
 
-/* 目的地详情 */
+/* 目的地详情 — overflow 须可见，避免裁切操作按钮悬停边框 */
 .destination-detail {
 	background: var(--tg-paper);
 	border-radius: var(--tg-radius);
-	overflow: hidden;
+	overflow: visible;
 	border: 1px solid var(--tg-border);
 }
 

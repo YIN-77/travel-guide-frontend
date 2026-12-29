@@ -54,8 +54,18 @@ npm run electron:build # 打包桌面安装包
 
 | 文件 | 用途 |
 |------|------|
-| `.env` | 本地开发（当前可能含 `DATABASE_URL` 等联调备注，前端运行主要靠 Vite 代理） |
+| `.env` | 本地开发（勿提交；含高德 Key 等） |
+| `.env.example` | 环境变量模板 |
 | `.env.production` | 生产：`VITE_API_URL=/api` |
+
+高德内嵌地图（景点详情）：
+
+```env
+VITE_AMAP_KEY=你的Key
+VITE_AMAP_SECURITY_CODE=你的安全密钥
+```
+
+控制台创建 Key 时选 **Web端(JS API)**。改 `.env` 后需重启 `npm run dev`。
 
 Axios 基址逻辑（`src/api/index.js`）：
 

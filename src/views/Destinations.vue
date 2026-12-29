@@ -6,12 +6,16 @@
 
       <main class="main-content">
         <div class="scrollable-content">
-          <DestinationDetail v-if="currentDestination" :destination="currentDestination" @back="goBack" />
+          <DestinationDetail
+            v-if="currentDestination"
+            :destination="currentDestination"
+            @back="goBack"
+          />
 
           <div v-else>
             <div class="page-header">
-              <h1>🗺️ 景点浏览</h1>
-              <p>探索全球精彩景点，开启您的旅行之旅</p>
+              <h1>景点浏览</h1>
+              <p>按地区与标签筛选，浏览感兴趣的景点</p>
             </div>
 
             <div class="filters-bar">
@@ -19,7 +23,9 @@
                 <div class="custom-select" ref="filterRef">
                   <div class="select-trigger" @click="toggleFilterDropdown">
                     <span>{{ getFilterLabel }}</span>
-                    <span class="arrow" :class="{ open: showFilterDropdown }">▼</span>
+                    <span class="arrow" :class="{ open: showFilterDropdown }"
+                      >▼</span
+                    >
                   </div>
                   <div class="select-dropdown" v-show="showFilterDropdown">
                     <div class="options-grid">
@@ -39,7 +45,9 @@
                 <div class="custom-select" ref="countryRef">
                   <div class="select-trigger" @click="toggleCountryDropdown">
                     <span>{{ getCountryLabel }}</span>
-                    <span class="arrow" :class="{ open: showCountryDropdown }">▼</span>
+                    <span class="arrow" :class="{ open: showCountryDropdown }"
+                      >▼</span
+                    >
                   </div>
                   <div class="select-dropdown" v-show="showCountryDropdown">
                     <div class="options-grid">
@@ -59,7 +67,9 @@
                 <div class="custom-select" ref="sortRef">
                   <div class="select-trigger" @click="toggleSortDropdown">
                     <span>{{ getSortLabel }}</span>
-                    <span class="arrow" :class="{ open: showSortDropdown }">▼</span>
+                    <span class="arrow" :class="{ open: showSortDropdown }"
+                      >▼</span
+                    >
                   </div>
                   <div class="select-dropdown small" v-show="showSortDropdown">
                     <div class="options-grid">
@@ -81,8 +91,10 @@
 
             <div class="content-area">
               <div class="destinations-grid">
-                <div v-if="paginatedDestinations.length === 0" class="empty-state">
-                  <div class="empty-icon">🌍</div>
+                <div
+                  v-if="paginatedDestinations.length === 0"
+                  class="empty-state"
+                >
                   <p>暂无符合条件的景点</p>
                   <span>尝试其他筛选条件或搜索关键词</span>
                 </div>
@@ -94,20 +106,34 @@
                   @click="viewDestination(dest.id)"
                 >
                   <div class="card-image">
-                    <img :src="processCardImageUrl(dest.image)" :alt="dest.name" />
+                    <img
+                      :src="processCardImageUrl(dest.image)"
+                      :alt="dest.name"
+                    />
                     <div class="card-rating">
-                      <span>⭐ {{ dest.rating }}</span>
+                      <span>{{ dest.rating }} 分</span>
                     </div>
                     <div class="card-tags">
-                      <span v-for="tag in dest.Tags" :key="tag.id" class="card-tag">{{ tag.name }}</span>
+                      <span
+                        v-for="tag in dest.Tags"
+                        :key="tag.id"
+                        class="card-tag"
+                        >{{ tag.name }}</span
+                      >
                     </div>
                   </div>
                   <div class="card-content">
                     <h3 class="card-title">{{ dest.name }}</h3>
                     <div class="card-location">
-                      <span>📍 {{ dest.location }}</span>
+                      <span>{{ dest.location }}</span>
                     </div>
-                    <p class="card-desc">{{ dest.description ? dest.description.substring(0, 60) + '...' : '暂无描述' }}</p>
+                    <p class="card-desc">
+                      {{
+                        dest.description
+                          ? dest.description.substring(0, 60) + "..."
+                          : "暂无描述"
+                      }}
+                    </p>
                     <div class="card-footer">
                       <button
                         class="compare-check-btn"
@@ -115,7 +141,9 @@
                         @click="toggleCompare(dest, $event)"
                         :title="isInCompare(dest.id) ? '取消对比' : '加入对比'"
                       >
-                        <span class="compare-check-icon">{{ isInCompare(dest.id) ? '☑' : '☐' }}</span>
+                        <span class="compare-check-icon">{{
+                          isInCompare(dest.id) ? "☑" : "☐"
+                        }}</span>
                         <span>对比</span>
                       </button>
                       <button class="detail-btn">查看详情 →</button>
@@ -126,8 +154,9 @@
 
               <div v-if="filteredDestinations.length > 0" class="pagination">
                 <div class="pagination-info">
-                  共 <span>{{ filteredDestinations.length }}</span> 个景点，
-                  第 <span>{{ currentPage }}</span> / <span>{{ totalPages }}</span> 页
+                  共 <span>{{ filteredDestinations.length }}</span> 个景点， 第
+                  <span>{{ currentPage }}</span> /
+                  <span>{{ totalPages }}</span> 页
                 </div>
                 <div class="pagination-buttons">
                   <button
@@ -188,146 +217,153 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
-import Sidebar from '../components/Sidebar.vue'
-import DestinationDetail from '../components/DestinationDetail.vue'
-import DestinationCompare from '../components/DestinationCompare.vue'
-import Navbar from '../components/Navbar.vue'
-import MobileBottomNav from '../components/MobileBottomNav.vue'
-import { destinationAPI } from '../api/destinations'
-import { useRoute, useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
+import { ref, computed, onMounted, onUnmounted, watch } from "vue";
+import Sidebar from "../components/Sidebar.vue";
+import DestinationDetail from "../components/DestinationDetail.vue";
+import DestinationCompare from "../components/DestinationCompare.vue";
+import Navbar from "../components/Navbar.vue";
+import MobileBottomNav from "../components/MobileBottomNav.vue";
+import { destinationAPI } from "../api/destinations";
+import { useRoute, useRouter } from "vue-router";
+import { ElMessage } from "element-plus";
 
-const showFilterDropdown = ref(false)
-const showCountryDropdown = ref(false)
-const showSortDropdown = ref(false)
-const filterRef = ref(null)
-const countryRef = ref(null)
-const sortRef = ref(null)
-const route = useRoute()
-const router = useRouter()
+const showFilterDropdown = ref(false);
+const showCountryDropdown = ref(false);
+const showSortDropdown = ref(false);
+const filterRef = ref(null);
+const countryRef = ref(null);
+const sortRef = ref(null);
+const route = useRoute();
+const router = useRouter();
 
 const getFilterLabel = computed(() => {
-  const option = filterOptions.value.find(o => o.value === selectedFilter.value)
-  return option ? option.label : '全部类型'
-})
+  const option = filterOptions.value.find(
+    (o) => o.value === selectedFilter.value
+  );
+  return option ? option.label : "全部类型";
+});
 
 const getCountryLabel = computed(() => {
-  const option = countryOptions.value.find(o => o.value === selectedCountry.value)
-  return option ? option.label : '全部国家'
-})
+  const option = countryOptions.value.find(
+    (o) => o.value === selectedCountry.value
+  );
+  return option ? option.label : "全部国家";
+});
 
 const getSortLabel = computed(() => {
-  const option = sortOptions.value.find(o => o.value === sortBy.value)
-  return option ? option.label : '评分排序'
-})
+  const option = sortOptions.value.find((o) => o.value === sortBy.value);
+  return option ? option.label : "评分排序";
+});
 
 const toggleFilterDropdown = () => {
-  showFilterDropdown.value = !showFilterDropdown.value
-  showCountryDropdown.value = false
-  showSortDropdown.value = false
-}
+  showFilterDropdown.value = !showFilterDropdown.value;
+  showCountryDropdown.value = false;
+  showSortDropdown.value = false;
+};
 
 const toggleCountryDropdown = () => {
-  showCountryDropdown.value = !showCountryDropdown.value
-  showFilterDropdown.value = false
-  showSortDropdown.value = false
-}
+  showCountryDropdown.value = !showCountryDropdown.value;
+  showFilterDropdown.value = false;
+  showSortDropdown.value = false;
+};
 
 const toggleSortDropdown = () => {
-  showSortDropdown.value = !showSortDropdown.value
-  showFilterDropdown.value = false
-  showCountryDropdown.value = false
-}
+  showSortDropdown.value = !showSortDropdown.value;
+  showFilterDropdown.value = false;
+  showCountryDropdown.value = false;
+};
 
 const selectFilter = (value) => {
-  selectedFilter.value = value
-  showFilterDropdown.value = false
-}
+  selectedFilter.value = value;
+  showFilterDropdown.value = false;
+};
 
 const selectCountry = (value) => {
-  selectedCountry.value = value
-  showCountryDropdown.value = false
-}
+  selectedCountry.value = value;
+  showCountryDropdown.value = false;
+};
 
 const selectSort = (value) => {
-  sortBy.value = value
-  showSortDropdown.value = false
-}
+  sortBy.value = value;
+  showSortDropdown.value = false;
+};
 
 const handleClickOutside = (event) => {
   if (filterRef.value && !filterRef.value.contains(event.target)) {
-    showFilterDropdown.value = false
+    showFilterDropdown.value = false;
   }
   if (countryRef.value && !countryRef.value.contains(event.target)) {
-    showCountryDropdown.value = false
+    showCountryDropdown.value = false;
   }
   if (sortRef.value && !sortRef.value.contains(event.target)) {
-    showSortDropdown.value = false
+    showSortDropdown.value = false;
   }
-}
+};
 
 const filterOptions = ref([
-  { value: '', label: '全部类型' },
-  { value: '海滩度假', label: '海滩度假' },
-  { value: '山川探险', label: '山川探险' },
-  { value: '城市观光', label: '城市观光' },
-  { value: '文化历史', label: '文化历史' },
-  { value: '自然风光', label: '自然风光' },
-  { value: '极限运动', label: '极限运动' },
-  { value: '美食', label: '美食' },
-  { value: '浪漫', label: '浪漫' }
-])
+  { value: "", label: "全部类型" },
+  { value: "海滩度假", label: "海滩度假" },
+  { value: "山川探险", label: "山川探险" },
+  { value: "城市观光", label: "城市观光" },
+  { value: "文化历史", label: "文化历史" },
+  { value: "自然风光", label: "自然风光" },
+  { value: "极限运动", label: "极限运动" },
+  { value: "美食", label: "美食" },
+  { value: "浪漫", label: "浪漫" },
+]);
 
 const sortOptions = ref([
-  { value: 'rating-desc', label: '评分从高到低' },
-  { value: 'rating-asc', label: '评分从低到高' },
-  { value: 'name-asc', label: '名称 A-Z' },
-  { value: 'name-desc', label: '名称 Z-A' }
-])
+  { value: "rating-desc", label: "评分从高到低" },
+  { value: "rating-asc", label: "评分从低到高" },
+  { value: "name-asc", label: "名称 A-Z" },
+  { value: "name-desc", label: "名称 Z-A" },
+]);
 
-const searchQuery = ref('')
-const selectedFilter = ref('')
-const selectedCountry = ref('')
-const sortBy = ref('rating-desc')
-const currentDestination = ref(null)
-const destinations = ref([])
-const currentPage = ref(1)
-const pageSize = ref(12)
+const searchQuery = ref("");
+const selectedFilter = ref("");
+const selectedCountry = ref("");
+const sortBy = ref("rating-desc");
+const currentDestination = ref(null);
+const destinations = ref([]);
+const currentPage = ref(1);
+const pageSize = ref(12);
 
 // 对比功能
-const MAX_COMPARE = 4
-const compareList = ref([])
+const MAX_COMPARE = 4;
+const compareList = ref([]);
 
 // 从 sessionStorage 恢复对比列表
 const initCompareList = () => {
   try {
-    const saved = sessionStorage.getItem('compareDestinations')
+    const saved = sessionStorage.getItem("compareDestinations");
     if (saved) {
-      compareList.value = JSON.parse(saved)
+      compareList.value = JSON.parse(saved);
     }
   } catch (e) {
-    compareList.value = []
+    compareList.value = [];
   }
-}
+};
 
 // 同步对比列表到 sessionStorage
 const syncCompareList = () => {
-  sessionStorage.setItem('compareDestinations', JSON.stringify(compareList.value))
-}
+  sessionStorage.setItem(
+    "compareDestinations",
+    JSON.stringify(compareList.value)
+  );
+};
 
 // 切换景点对比选中状态
 const toggleCompare = (dest, event) => {
   if (event) {
-    event.stopPropagation()
+    event.stopPropagation();
   }
-  const index = compareList.value.findIndex(item => item.id === dest.id)
+  const index = compareList.value.findIndex((item) => item.id === dest.id);
   if (index > -1) {
-    compareList.value.splice(index, 1)
+    compareList.value.splice(index, 1);
   } else {
     if (compareList.value.length >= MAX_COMPARE) {
-      ElMessage.warning(`最多只能对比 ${MAX_COMPARE} 个景点`)
-      return
+      ElMessage.warning(`最多只能对比 ${MAX_COMPARE} 个景点`);
+      return;
     }
     compareList.value.push({
       id: dest.id,
@@ -340,196 +376,207 @@ const toggleCompare = (dest, event) => {
       duration: dest.duration,
       openingHours: dest.openingHours,
       transport: dest.transport,
-      Tags: dest.Tags
-    })
+      Tags: dest.Tags,
+    });
   }
-  syncCompareList()
-}
+  syncCompareList();
+};
 
 // 检查景点是否在对比列表中
 const isInCompare = (destId) => {
-  return compareList.value.some(item => item.id === destId)
-}
+  return compareList.value.some((item) => item.id === destId);
+};
 
 // 从对比列表移除景点
 const handleCompareRemove = (id) => {
-  compareList.value = compareList.value.filter(item => item.id !== id)
-  syncCompareList()
-}
+  compareList.value = compareList.value.filter((item) => item.id !== id);
+  syncCompareList();
+};
 
 // 清空对比列表
 const handleCompareClear = () => {
-  compareList.value = []
-  syncCompareList()
-}
+  compareList.value = [];
+  syncCompareList();
+};
 
 const countryOptions = computed(() => {
-  const countries = new Set()
-  destinations.value.forEach(dest => {
+  const countries = new Set();
+  destinations.value.forEach((dest) => {
     if (dest.location) {
-      const parts = dest.location.split(',')
+      const parts = dest.location.split(",");
       if (parts.length > 1) {
-        countries.add(parts[parts.length - 1].trim())
+        countries.add(parts[parts.length - 1].trim());
       } else {
-        countries.add(parts[0].trim())
+        countries.add(parts[0].trim());
       }
     }
-  })
-  const sortedCountries = Array.from(countries).sort()
+  });
+  const sortedCountries = Array.from(countries).sort();
   return [
-    { value: '', label: '全部国家' },
-    ...sortedCountries.map(country => ({ value: country, label: country }))
-  ]
-})
+    { value: "", label: "全部国家" },
+    ...sortedCountries.map((country) => ({ value: country, label: country })),
+  ];
+});
 
 const filteredDestinations = computed(() => {
-  let result = destinations.value
+  let result = destinations.value;
 
   // 根据侧边栏景点类型筛选
   if (selectedFilter.value) {
-    result = result.filter(dest =>
-      dest.Tags && dest.Tags.some(tag => tag.name === selectedFilter.value)
-    )
+    result = result.filter(
+      (dest) =>
+        dest.Tags && dest.Tags.some((tag) => tag.name === selectedFilter.value)
+    );
   }
 
   if (selectedCountry.value) {
-    result = result.filter(dest =>
-      dest.location && dest.location.includes(selectedCountry.value)
-    )
+    result = result.filter(
+      (dest) => dest.location && dest.location.includes(selectedCountry.value)
+    );
   }
 
   if (searchQuery.value) {
-    const query = searchQuery.value.toLowerCase()
-    result = result.filter(dest =>
-      dest.name.toLowerCase().includes(query) ||
-      dest.location.toLowerCase().includes(query) ||
-      (dest.Tags && dest.Tags.some(tag => tag.name.toLowerCase().includes(query)))
-    )
+    const query = searchQuery.value.toLowerCase();
+    result = result.filter(
+      (dest) =>
+        dest.name.toLowerCase().includes(query) ||
+        dest.location.toLowerCase().includes(query) ||
+        (dest.Tags &&
+          dest.Tags.some((tag) => tag.name.toLowerCase().includes(query)))
+    );
   }
 
   result = [...result].sort((a, b) => {
     switch (sortBy.value) {
-      case 'rating-desc':
-        return (b.rating || 0) - (a.rating || 0)
-      case 'rating-asc':
-        return (a.rating || 0) - (b.rating || 0)
-      case 'name-asc':
-        return (a.name || '').localeCompare(b.name || '')
-      case 'name-desc':
-        return (b.name || '').localeCompare(a.name || '')
+      case "rating-desc":
+        return (b.rating || 0) - (a.rating || 0);
+      case "rating-asc":
+        return (a.rating || 0) - (b.rating || 0);
+      case "name-asc":
+        return (a.name || "").localeCompare(b.name || "");
+      case "name-desc":
+        return (b.name || "").localeCompare(a.name || "");
       default:
-        return 0
+        return 0;
     }
-  })
+  });
 
-  return result
-})
+  return result;
+});
 
 const totalPages = computed(() => {
-  return Math.ceil(filteredDestinations.value.length / pageSize.value) || 1
-})
+  return Math.ceil(filteredDestinations.value.length / pageSize.value) || 1;
+});
 
 const visiblePages = computed(() => {
-  const pages = []
-  const start = Math.max(1, currentPage.value - 2)
-  const end = Math.min(totalPages.value, currentPage.value + 2)
-  
+  const pages = [];
+  const start = Math.max(1, currentPage.value - 2);
+  const end = Math.min(totalPages.value, currentPage.value + 2);
+
   for (let i = start; i <= end; i++) {
-    pages.push(i)
+    pages.push(i);
   }
-  return pages
-})
+  return pages;
+});
 
 const paginatedDestinations = computed(() => {
-  const start = (currentPage.value - 1) * pageSize.value
-  const end = start + pageSize.value
-  return filteredDestinations.value.slice(start, end)
-})
+  const start = (currentPage.value - 1) * pageSize.value;
+  const end = start + pageSize.value;
+  return filteredDestinations.value.slice(start, end);
+});
 
 const goToPage = (page) => {
-  if (page < 1 || page > totalPages.value) return
-  currentPage.value = page
-  window.scrollTo({ top: 0, behavior: 'smooth' })
-}
+  if (page < 1 || page > totalPages.value) return;
+  currentPage.value = page;
+  window.scrollTo({ top: 0, behavior: "smooth" });
+};
 
 const handleSearch = () => {
-  currentDestination.value = null
-  currentPage.value = 1
-}
+  currentDestination.value = null;
+  currentPage.value = 1;
+};
 
 const viewDestination = async (id) => {
   try {
-    const res = await destinationAPI.getById(id)
+    const res = await destinationAPI.getById(id);
     if (res.code === 200) {
-      currentDestination.value = res.data
+      currentDestination.value = res.data;
     } else {
-      console.error('获取景点详情失败:', res.message || '未知错误')
-      ElMessage.error(res.message || '获取景点详情失败')
+      console.error("获取景点详情失败:", res.message || "未知错误");
+      ElMessage.error(res.message || "获取景点详情失败");
     }
   } catch (error) {
-    console.error('获取景点详情失败:', error)
-    ElMessage.error('获取景点详情失败，请检查网络连接')
+    console.error("获取景点详情失败:", error);
+    ElMessage.error("获取景点详情失败，请检查网络连接");
   }
-}
+};
 
 const goBack = () => {
-  currentDestination.value = null
-  router.push('/destinations')
+  currentDestination.value = null;
+  router.push("/destinations");
   // 从详情页返回时，重新同步对比列表（可能从详情页添加了新景点）
-  initCompareList()
-}
+  initCompareList();
+};
 
 const processCardImageUrl = (url) => {
-  if (!url) return 'https://via.placeholder.com/400x300?text=No+Image'
-  if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:')) {
-    return url
+  if (!url) return "https://via.placeholder.com/400x300?text=No+Image";
+  if (
+    url.startsWith("http://") ||
+    url.startsWith("https://") ||
+    url.startsWith("data:")
+  ) {
+    return url;
   }
-  return `http://localhost:3000${url.startsWith('/') ? '' : '/'}${url}`
-}
+  return `http://localhost:3000${url.startsWith("/") ? "" : "/"}${url}`;
+};
 
 const loadDestinations = async () => {
-  const res = await destinationAPI.getList({ page: 1, limit: 1000 })
+  const res = await destinationAPI.getList({ page: 1, limit: 1000 });
   if (res.code === 200) {
-    destinations.value = res.data.list
-    
+    destinations.value = res.data.list;
+
     // 处理URL参数
     if (route.query.id) {
-      const destId = parseInt(route.query.id)
+      const destId = parseInt(route.query.id);
       if (!isNaN(destId)) {
-        await viewDestination(destId)
+        await viewDestination(destId);
       }
     } else if (route.query.search) {
-      searchQuery.value = route.query.search
-      currentPage.value = 1
+      searchQuery.value = route.query.search;
+      currentPage.value = 1;
     }
   }
-}
+};
 
 onMounted(() => {
-  initCompareList()
-  loadDestinations()
-  document.addEventListener('click', handleClickOutside)
-})
+  initCompareList();
+  loadDestinations();
+  document.addEventListener("click", handleClickOutside);
+});
 
 // 监听路由参数变化
-watch(() => route.query, (newQuery) => {
-  if (newQuery.id) {
-    const destId = parseInt(newQuery.id)
-    if (!isNaN(destId)) {
-      viewDestination(destId)
+watch(
+  () => route.query,
+  (newQuery) => {
+    if (newQuery.id) {
+      const destId = parseInt(newQuery.id);
+      if (!isNaN(destId)) {
+        viewDestination(destId);
+      }
+    } else if (newQuery.search) {
+      searchQuery.value = newQuery.search;
+      currentDestination.value = null;
+    } else {
+      searchQuery.value = "";
+      currentDestination.value = null;
     }
-  } else if (newQuery.search) {
-    searchQuery.value = newQuery.search
-    currentDestination.value = null
-  } else {
-    searchQuery.value = ''
-    currentDestination.value = null
-  }
-}, { immediate: false })
+  },
+  { immediate: false }
+);
 
 onUnmounted(() => {
-  document.removeEventListener('click', handleClickOutside)
-})
+  document.removeEventListener("click", handleClickOutside);
+});
 </script>
 
 <style scoped>
@@ -956,7 +1003,7 @@ onUnmounted(() => {
   .destinations-page {
     padding-top: 52px;
   }
-  
+
   .container {
     flex-direction: column;
     margin-left: 0;

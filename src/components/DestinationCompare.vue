@@ -5,11 +5,17 @@
       <div v-if="compareList.length > 0" class="compare-bar">
         <div class="compare-bar-content">
           <div class="compare-bar-left">
-            <span class="compare-count">已选 <strong>{{ compareList.length }}</strong> 个景点</span>
-            <span class="compare-hint" v-if="compareList.length < 2">（至少选择2个景点进行对比）</span>
+            <span class="compare-count"
+              >已选 <strong>{{ compareList.length }}</strong> 个景点</span
+            >
+            <span class="compare-hint" v-if="compareList.length < 2"
+              >（至少选择2个景点进行对比）</span
+            >
           </div>
           <div class="compare-bar-right">
-            <button class="compare-clear-btn" @click="$emit('clear')">清空</button>
+            <button class="compare-clear-btn" @click="$emit('clear')">
+              清空
+            </button>
             <button
               class="compare-go-btn"
               :disabled="compareList.length < 2"
@@ -24,11 +30,17 @@
 
     <!-- 对比模态框 -->
     <transition name="fade">
-      <div v-if="showModal" class="compare-modal-overlay" @click.self="showModal = false">
+      <div
+        v-if="showModal"
+        class="compare-modal-overlay"
+        @click.self="showModal = false"
+      >
         <div class="compare-modal">
           <div class="compare-modal-header">
             <h2 class="compare-modal-title">景点对比</h2>
-            <button class="compare-modal-close" @click="showModal = false">✕</button>
+            <button class="compare-modal-close" @click="showModal = false">
+              ✕
+            </button>
           </div>
           <div class="compare-modal-body">
             <div class="compare-table-wrapper">
@@ -36,71 +48,133 @@
                 <thead>
                   <tr>
                     <th class="attr-header">属性</th>
-                    <th v-for="dest in compareList" :key="dest.id" class="dest-header">
-                      <button class="remove-dest-btn" @click="$emit('remove', dest.id)" title="移除此景点">✕</button>
+                    <th
+                      v-for="dest in compareList"
+                      :key="dest.id"
+                      class="dest-header"
+                    >
+                      <button
+                        class="remove-dest-btn"
+                        @click="$emit('remove', dest.id)"
+                        title="移除此景点"
+                      >
+                        ✕
+                      </button>
                     </th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr>
                     <td class="attr-label">图片</td>
-                    <td v-for="dest in compareList" :key="dest.id" class="dest-cell">
-                      <img :src="processImage(dest.image)" :alt="dest.name" class="compare-thumb" />
+                    <td
+                      v-for="dest in compareList"
+                      :key="dest.id"
+                      class="dest-cell"
+                    >
+                      <img
+                        :src="processImage(dest.image)"
+                        :alt="dest.name"
+                        class="compare-thumb"
+                      />
                     </td>
                   </tr>
                   <tr>
                     <td class="attr-label">名称</td>
-                    <td v-for="dest in compareList" :key="dest.id" class="dest-cell name-cell">
+                    <td
+                      v-for="dest in compareList"
+                      :key="dest.id"
+                      class="dest-cell name-cell"
+                    >
                       {{ dest.name }}
                     </td>
                   </tr>
                   <tr>
                     <td class="attr-label">评分</td>
-                    <td v-for="dest in compareList" :key="dest.id" class="dest-cell">
-                      ⭐ {{ dest.rating }}
+                    <td
+                      v-for="dest in compareList"
+                      :key="dest.id"
+                      class="dest-cell"
+                    >
+                      {{ dest.rating }} 分
                     </td>
                   </tr>
                   <tr>
                     <td class="attr-label">位置</td>
-                    <td v-for="dest in compareList" :key="dest.id" class="dest-cell">
-                      📍 {{ dest.location }}
+                    <td
+                      v-for="dest in compareList"
+                      :key="dest.id"
+                      class="dest-cell"
+                    >
+                      {{ dest.location }}
                     </td>
                   </tr>
                   <tr>
                     <td class="attr-label">票价</td>
-                    <td v-for="dest in compareList" :key="dest.id" class="dest-cell">
-                      {{ dest.ticketPrice || '-' }}
+                    <td
+                      v-for="dest in compareList"
+                      :key="dest.id"
+                      class="dest-cell"
+                    >
+                      {{ dest.ticketPrice || "-" }}
                     </td>
                   </tr>
                   <tr>
                     <td class="attr-label">最佳游览时间</td>
-                    <td v-for="dest in compareList" :key="dest.id" class="dest-cell">
-                      {{ dest.bestTime || '-' }}
+                    <td
+                      v-for="dest in compareList"
+                      :key="dest.id"
+                      class="dest-cell"
+                    >
+                      {{ dest.bestTime || "-" }}
                     </td>
                   </tr>
                   <tr>
                     <td class="attr-label">建议游览时长</td>
-                    <td v-for="dest in compareList" :key="dest.id" class="dest-cell">
-                      {{ dest.duration || '-' }}
+                    <td
+                      v-for="dest in compareList"
+                      :key="dest.id"
+                      class="dest-cell"
+                    >
+                      {{ dest.duration || "-" }}
                     </td>
                   </tr>
                   <tr>
                     <td class="attr-label">营业时间</td>
-                    <td v-for="dest in compareList" :key="dest.id" class="dest-cell">
-                      {{ dest.openingHours || '-' }}
+                    <td
+                      v-for="dest in compareList"
+                      :key="dest.id"
+                      class="dest-cell"
+                    >
+                      {{ dest.openingHours || "-" }}
                     </td>
                   </tr>
                   <tr>
                     <td class="attr-label">交通</td>
-                    <td v-for="dest in compareList" :key="dest.id" class="dest-cell">
-                      {{ dest.transport || '-' }}
+                    <td
+                      v-for="dest in compareList"
+                      :key="dest.id"
+                      class="dest-cell"
+                    >
+                      {{ dest.transport || "-" }}
                     </td>
                   </tr>
                   <tr>
                     <td class="attr-label">标签</td>
-                    <td v-for="dest in compareList" :key="dest.id" class="dest-cell">
-                      <span v-if="dest.Tags && dest.Tags.length > 0" class="compare-tags">
-                        <span v-for="tag in dest.Tags" :key="tag.id" class="compare-tag">{{ tag.name }}</span>
+                    <td
+                      v-for="dest in compareList"
+                      :key="dest.id"
+                      class="dest-cell"
+                    >
+                      <span
+                        v-if="dest.Tags && dest.Tags.length > 0"
+                        class="compare-tags"
+                      >
+                        <span
+                          v-for="tag in dest.Tags"
+                          :key="tag.id"
+                          class="compare-tag"
+                          >{{ tag.name }}</span
+                        >
                       </span>
                       <span v-else>-</span>
                     </td>
@@ -116,26 +190,30 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref } from "vue";
 
 const props = defineProps({
   compareList: {
     type: Array,
-    default: () => []
-  }
-})
+    default: () => [],
+  },
+});
 
-defineEmits(['remove', 'clear', 'compare'])
+defineEmits(["remove", "clear", "compare"]);
 
-const showModal = ref(false)
+const showModal = ref(false);
 
 const processImage = (url) => {
-  if (!url) return 'https://via.placeholder.com/100x70?text=No+Image'
-  if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:')) {
-    return url
+  if (!url) return "https://via.placeholder.com/100x70?text=No+Image";
+  if (
+    url.startsWith("http://") ||
+    url.startsWith("https://") ||
+    url.startsWith("data:")
+  ) {
+    return url;
   }
-  return `http://localhost:3000${url.startsWith('/') ? '' : '/'}${url}`
-}
+  return `http://localhost:3000${url.startsWith("/") ? "" : "/"}${url}`;
+};
 </script>
 
 <style scoped>
